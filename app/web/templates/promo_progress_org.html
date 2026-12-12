@@ -1,23 +1,23 @@
 {% extends "base.html" %}{% import "_promo.html" as pr %}
-{% block body %}
+{% block body %}{# 조직별 진척. 진척판 모양이다(D-117, docs/12 5.2). 위에서 프로모션과 달과 조직을 고르고, 계단 칸의 큰 숫자로 답하고, 아래 줄을 눌러 한 단계씩 내려간다.
+   숫자는 엔진 값(org_phases 가 붙인 cells, targets, sums)을 옮기기만 한다. 예전의 조직별 표는 '자세히' 에 접어 둔다. 시상 금액은 메인 관리자에게만 넘어온다 (D-17) #}
 {% set mq = ('&ym=' ~ head.ym) if not head.now else '' %}{% set base = '/promo/progress?view=org' ~ ('&p=' ~ sel.promo_id if sel else '') ~ mq %}
 {{ pr.month_head(head, ref, ctx, SCOPES[ctx.scope]) }}
 <h1 class="display">조직별 진척</h1>
-<p class="lede">프로모션을 골라 바로 아래 조직마다 달별 인원과 실적 합계, 합산 실적, 달성과 미달성 인원을 봅니다. 조직을 누르면 한 단계 아래로, 사람을 누르면 개인 화면으로 내려갑니다.{% if not show_amount %} 시상 금액은 보이지 않습니다.{% endif %}</p>
-<div class="seg">{% if ctx.role == 'manager' %}<a href="/promo/progress?{{ 'p=' ~ sel.promo_id if sel }}{{ mq }}">팀원 현황</a><a class="on" href="{{ base }}">조직별</a><a href="/promo/progress?view=me{{ mq }}">내 현황</a>
+<p class="lede">프로모션을 고르면 달마다 몇 명이 달성했는지 큰 숫자로 보입니다. 숫자를 누르면 명단이, 조직을 누르면 한 단계 아래가, 사람을 누르면 개인 화면이 열립니다.{% if not show_amount %} 시상 금액은 보이지 않습니다.{% endif %}</p>
+<div class="seg tabs" aria-label="보기 고르기">{% if ctx.role == 'manager' %}<a href="/promo/progress?{{ 'p=' ~ sel.promo_id if sel }}{{ mq }}">팀원 현황</a><a class="on" href="{{ base }}">조직별</a><a href="/promo/progress?view=me{{ mq }}">내 현황</a>
 {% else %}<a href="/promo/progress?{{ 'p=' ~ sel.promo_id if sel }}{{ mq }}">사람별</a><a class="on" href="{{ base }}">조직별</a>{% endif %}</div>
 {{ pr.month_seg(head, '/promo/progress?view=org' ~ ('&p=' ~ sel.promo_id if sel else '')) }}
-{{ pr.gate_cards(gates) }}
 {% if not sel %}<div class="card" style="margin-top:32px"><div class="k">게시된 프로모션이 없습니다</div></div>
 {% elif not org %}<div class="card" style="margin-top:32px"><div class="k">볼 수 있는 조직이 없습니다</div><div class="cap">조직장 지정이 있어야 조직별로 봅니다.</div></div>
 {% else %}
 {% set here = '&org=' ~ (org.path_key|urlencode) %}
-<div class="seg" aria-label="프로모션 고르기">{% for c in cards %}<a class="{{ 'on' if c.promo_id == sel.promo_id }}" href="/promo/progress?view=org&p={{ c.promo_id }}{{ here }}{{ mq }}">{{ c.name }}{% if c.revised %} · 변경{% endif %}</a>{% endfor %}</div>
+<div class="seg scroll" aria-label="프로모션 고르기">{% for c in cards %}<a class="{{ 'on' if c.promo_id == sel.promo_id }}" href="/promo/progress?view=org&p={{ c.promo_id }}{{ here }}{{ mq }}">{{ c.name }}{% if c.revised %} · 변경{% endif %}</a>{% endfor %}</div>
 {% if starts|length > 1 %}<div class="seg" aria-label="맡은 조직">{% for s in starts %}<a class="{{ 'on' if crumbs and crumbs[0].org_id == s.org_id }}" href="{{ base }}&org={{ s.path_key|urlencode }}">{{ org_title(s) }}</a>{% endfor %}</div>{% endif %}
 
 {% if top %}<div class="card top-org" style="margin-top:16px" data-top-org="1">
   <div class="k"><span class="dot"></span>최다 달성 {{ top.level_ko }} · 메인 관리자만 봅니다</div>
-  {% if top.rows %}<div class="mid word">{% for r in top.rows %}{{ r.title }}{{ ', ' if not loop.last }}{% endfor %}<span class="unit"> 달성 {{ top.rows[0].n_achieved }}명</span></div>{% if top.by_parent %}<div class="cap">{{ top.by_parent }} 달성 인원으로 견줍니다</div>{% endif %}
+  {% if top.rows %}<div class="mid word" style="white-space:normal">{% for r in top.rows %}{{ r.title }}{{ ', ' if not loop.last }}{% endfor %}<span class="unit"> 달성 {{ top.rows[0].n_achieved }}명</span></div>{% if top.by_parent %}<div class="cap">{{ top.by_parent }} 달성 인원으로 견줍니다</div>{% endif %}
   {% else %}<div class="mid word soft">아직 달성한 조직이 없습니다</div>{% endif %}
   <div class="cap">보상: {{ top.reward }}{% if top.rows|length > 1 %} · 같은 인원이라 함께 1위입니다{% endif %} · 예상이며 확정은 보험사 정산을 따릅니다</div></div>{% endif %}
 
@@ -26,103 +26,127 @@
 {% if root_path and crumbs and crumbs[0].path_key != root_path %}<a class="crumb-up" href="{{ base }}&org={{ root_path|urlencode }}">맨 위 조직부터</a>{% endif %}</nav>
 
 {% set t = data.total %}
-{% if confirmed %}<p class="cap" style="margin-top:16px" data-confirmed-org="1" data-note="confirmed"><span class="chip good">확정</span> {{ confirmed.note }}{% if confirmed.at %} 확정 {{ confirmed.at|when }}.{% endif %}</p>{% endif %}
+{% if confirmed %}<p class="cap" style="margin-top:8px" data-confirmed-org="1" data-note="confirmed"><span class="chip good">확정</span> {{ confirmed.note }}{% if confirmed.at %} 확정 {{ confirmed.at|when }}.{% endif %}</p>{% endif %}
 {% set sum_col = phases|selectattr('key', 'equalto', 'sum')|first %}
-<div class="grid {{ 'g4' if sum_col or not confirmed else 'g3' }}" style="margin-top:16px" data-totals="1">
-  <div class="card"><div class="k">전체 {{ shape.metric_ko }} 합계{% if confirmed %} <span class="chip good tiny" data-confirmed="1">확정</span>{% endif %}</div><div class="mid" data-total-value="{{ t.value|int }}">{{ pr.val(t.value, shape) }}</div><div class="cap">대상 {{ t.n_target }}명 · 가동 {{ t.n_active }}명 · 미가동 {{ t.n_inactive }}명{% if t.n_left %} · 퇴사 {{ t.n_left }}명의 퇴사 전 실적 포함{% endif %}</div></div>
-  {% if sum_col %}<div class="card"><div class="k"><span class="dot"></span>합산 달성</div><div class="mid" data-total-sum="{{ t.n_sum }}">{{ t.n_sum }}<span class="unit">명</span></div><div class="cap">합산 {{ sum_col.pre }}</div></div>
-  {% elif not confirmed %}<div class="card" data-near-card="1"><div class="k"><span class="dot warn"></span>구간 근접</div><div class="mid">{{ t.n_near }}<span class="unit">명</span></div><div class="cap">다음 구간까지 {{ data.near_pcts|join(', ') }}% 이내</div></div>{% endif %}
-  <div class="card"><div class="k"><span class="dot"></span>최종 달성</div><div class="mid" data-total-achieved="{{ t.n_achieved }}">{{ t.n_achieved }}<span class="unit">명</span></div><div class="cap">달성률 {{ ((t.achieve_rate or 0) * 100)|round(1) }}%</div></div>
-  <div class="card"><div class="k"><span class="dot warn"></span>미달성</div><div class="mid" data-total-missed="{{ t.n_missed }}">{{ t.n_missed }}<span class="unit">명</span></div><div class="cap" data-total-lost="{{ t.n_lost }}" data-total-open="{{ t.n_open }}">무효 {{ t.n_lost }}명 · 진행 중 {{ t.n_open }}명{% if not confirmed %} · 구간 근접 {{ t.n_near }}명{% endif %}</div></div>
-</div>
-
 {% set here_q = base ~ '&org=' ~ (org.path_key|urlencode) ~ ('&direct=1' if direct else '') %}
-{% macro cnt(v, key, rowk, hq) %}{% if v and v != '시작 전' %}{% set num = v.split('명')[0] %}<a class="cnt" href="{{ hq }}&who={{ key }}&row={{ rowk|urlencode }}#roster" data-who="{{ key }}" data-row="{{ rowk }}">{{ num }}명</a>{% if v.endswith(' 진행 중') %}<span class="chip blue tiny">진행 중</span>{% endif %}{% else %}{{ v }}{% endif %}{% endmacro %}
-{% macro money(v, cls='cell-amt') %}{% if v is not none %}<div class="{{ cls }}" title="{{ pr.val(v, shape)|trim }}">{{ man(v) }}</div>{% endif %}{% endmacro %}
-{% macro cell(r, i, rowk, hq) %}{% set c = phases[i] %}{% set v = r.cells[i] %}{% set sv = r.sums[i] %}
-<td class="num {{ 'soft' if v == '시작 전' }}{{ ' hide-sm alt-col' if c.group == 'alt' }}{{ ' sum-col' if c.key == 'sum' }}" data-cell="{{ c.key }}"{% if sv is not none %} data-amt="{{ sv|int }}"{% endif %}>
-{%- if c.key == 'sum' %}{{ money(sv, 'cell-big') }}<div class="cell-line"><span class="cell-pre">{{ c.pre }}</span> {{ cnt(v, cell_who(c.key), rowk, hq) }}</div>
-{%- elif c.key == 'final' %}{{ cnt(v, cell_who(c.key), rowk, hq) }}{{ money(sv) }}<div class="cell-line"><span class="cell-pre">미달성</span> {{ cnt(r.n_missed|string ~ '명', 'missed', rowk, hq) }}</div><div class="cell-line" data-lost="{{ r.n_lost }}" data-open="{{ r.n_open }}"><span class="cell-pre">무효 {{ r.n_lost }}명</span><span class="cell-pre">· 진행 중 {{ r.n_open }}명</span></div>
-{%- elif c.chain and v != '시작 전' %}{% set tv = r.targets[i] %}<div class="cell-line" data-line="target"><span class="cell-pre">대상<span class="hide-sm">자</span></span> {{ cnt(tv, c.tkey, rowk, hq) if tv else '-' }}</div><div class="cell-line" data-line="met"><span class="cell-pre">달성</span> {{ cnt(v, cell_who(c.key), rowk, hq) if v else '-' }}</div>{{ money(sv) }}{% if r.plains[i] is not none %}<div class="cell-amt hide-sm" data-plain="{{ r.plains[i]|int }}">원래 {{ man(r.plains[i]) }}</div>{% endif %}
-{%- else %}{{ cnt(v, cell_who(c.key), rowk, hq) }}{{ money(sv) }}{% if r.plains[i] is not none %}<div class="cell-amt hide-sm" data-plain="{{ r.plains[i]|int }}">원래 {{ man(r.plains[i]) }}</div>{% endif %}{% endif %}</td>{% endmacro %}
+{% set all_row = row_key in (none, '', 'all') %}
 
-{% if people is none or direct or data.kids %}{% set amt = data.amounts if data.amounts is defined else none %}
-{% if sel.chain_text %}<p class="cap" style="margin-top:16px;font-weight:600" data-chain="1">{{ sel.chain_text }}</p>{% endif %}
-{% set sum_note = (phases|selectattr('note')|first) if phases else none %}{% if sum_note %}<p class="cap only-sm" style="margin-top:6px;font-weight:600" data-sum-note="small">{{ sum_note.note }}. 칸마다 대상자는 앞 창까지 연속이 살아 있는 사람입니다.</p>{% endif %}
+{# 숫자 링크. 누르면 그 칸의 명단이 열린다. 주소와 열쇠는 엔진의 명단 열쇠(who)와 줄(row) 그대로다 #}
+{% macro num(v, key, rowk, hq) %}{% if v and v != '시작 전' %}<a class="cnt" href="{{ hq }}&who={{ key }}&row={{ rowk|urlencode }}#roster" data-who="{{ key }}" data-row="{{ rowk }}">{{ v.split('명')[0] }}명</a>{% else %}{{ v or '-' }}{% endif %}{% endmacro %}
+{% macro cnt(v, key, rowk, hq) %}{{ num(v, key, rowk, hq) }}{% if v and v.endswith(' 진행 중') %}<span class="chip blue tiny">진행 중</span>{% endif %}{% endmacro %}
+{% macro money(v, cls='cell-amt') %}{% if v is not none %}<div class="{{ cls }}" title="{{ pr.val(v, shape)|trim }}">{{ man(v) }}</div>{% endif %}{% endmacro %}
+
+{# ---------- 계단 칸. 창마다 한 칸, 합산 달성, 추가안, 최종 달성. 값은 합계 줄(data.total)이다 #}
+{% macro step(c, i) %}{% set v = t.cells[i] %}{% set sv = t.sums[i] %}{% set who_key = cell_who(c.key) %}{% set on = ' on' if roster and all_row and who in (who_key, c.tkey) else '' %}
+{% set grp = (c.group_label ~ ' · ') if c.group_label else '' %}
+{%- if v == '시작 전' %}<div class="step idle" data-step="{{ c.key }}" data-step-state="future"><span class="lab">{{ c.label }}</span><span class="cond">{{ grp }}{{ c.sub }}</span><span class="num">시작 전</span></div>
+{%- elif c.key == 'final' %}<div class="step final{{ on }}" data-step="final" data-total-achieved="{{ t.n_achieved }}">
+  <span class="lab">최종 달성{% if confirmed %} <span class="chip good tiny" data-confirmed="1">확정</span>{% endif %}</span>
+  <span class="cond">{{ '확정한 사람' if confirmed else '지금까지 달성한 사람' }} · 대상 {{ t.n_target }}명 중 · 달성률 {{ ((t.achieve_rate or 0) * 100)|round(1) }}%</span>
+  <span class="num">{{ num(v, 'final', 'all', here_q) }}</span>
+  <span class="of"><span data-total-missed="{{ t.n_missed }}">미달성 {{ num(t.n_missed|string ~ '명', 'missed', 'all', here_q) }}</span><span data-total-lost="{{ t.n_lost }}" data-total-open="{{ t.n_open }}">무효 {{ t.n_lost }}명 · 진행 중 {{ t.n_open }}명</span>{% if sv is not none %}<span>합계 {{ man(sv) }}</span>{% endif %}</span></div>
+{%- elif c.key == 'sum' %}<div class="step{{ on }}" data-step="sum" data-total-sum="{{ t.n_sum }}"{% if sv is not none %} data-step-amt="{{ sv|int }}"{% endif %}>
+  <span class="lab">합산 달성</span><span class="cond">{{ grp }}{{ c.sub }}</span>
+  <span class="num">{{ num(v, 'sum', 'all', here_q) }}</span>
+  <span class="of">{% if sv is not none %}합계 {{ man(sv) }}{% endif %}</span></div>
+{%- elif c.group == 'alt' %}<div class="step{{ on }}" data-step="{{ c.key }}"{% if sv is not none %} data-step-amt="{{ sv|int }}"{% endif %}>
+  <span class="lab">{% if c.key == 'a0' %}조건 1-2 대상{% else %}조건 1-2 {{ c.short }} 달성{% endif %}{% if c.state == 'open' and v %} <span class="chip blue">진행 중</span>{% endif %}</span><span class="cond">{% if c.key == 'a0' %}{{ c.label }}{% elif c.sub %}기준 {{ c.sub }}{% endif %}</span>
+  <span class="num">{{ num(v, who_key, 'all', here_q) }}</span>
+  <span class="of">{% if sv is not none %}{{ man(sv) }}{% endif %}</span></div>
+{%- else %}{% set tv = t.targets[i] %}<div class="step{{ on }}" data-step="{{ c.key }}" data-step-state="{{ c.state or '' }}"{% if sv is not none %} data-step-amt="{{ sv|int }}"{% endif %}>
+  <span class="lab">{{ c.label }}{{ ' 달성' if c.chain }}{% if c.state == 'open' and v %} <span class="chip blue">진행 중</span>{% endif %}</span><span class="cond">{{ grp }}{{ c.sub if c.chain or not c.sub else '기준 ' ~ c.sub }}</span>
+  <span class="num">{{ num(v, who_key, 'all', here_q) }}</span>
+  <span class="of">{% if c.chain and tv %}<span>대상 {{ num(tv, c.tkey, 'all', here_q) }}</span>{% endif %}{% if sv is not none %}<span>{{ man(sv) }}</span>{% endif %}{% if t.plains[i] is not none %}<span>원래 {{ man(t.plains[i]) }}</span>{% endif %}</span></div>
+{%- endif %}{% endmacro %}
+
 {% if data.rows %}
-<p class="cap" style="margin-top:12px" data-metric-note="1">{{ metric_note }} 칸마다 인원 아래에 그 조직의 실적 합계를 적었습니다. 금액은 {{ '확정한 값' if confirmed else '예상' }}이고 만원 단위로 줄여 보이며 그 아래 자리는 버립니다.{% if confirmed and confirmed.window_note and phases|selectattr('group', 'equalto', 'main')|list %} <span data-window-note="1">{{ confirmed.window_note }}{% if data.detail == 'values' %} 달 칸에는 실적 합계만 보입니다.{% endif %}</span>{% endif %}{% if t.plains|select('ne', none)|list %} 가중 인정이 든 달은 인정한 값을 먼저 적고 '원래' 에 합산에 쓰는 값을 적었습니다.{% endif %}</p>
-<div class="card tablecard org-table" style="margin-top:16px" data-org-rows="1"><table>
-{% set glabels = phases|map(attribute='group_label')|select|list %}
-{% if glabels %}<tr class="grp" data-groups="1"><th></th>{% for c in phases if c.gspan %}<th class="num grp-h{{ ' hide-sm alt-col' if c.group == 'alt' }}" colspan="{{ c.gspan }}">{{ c.group_label }}{% if c.note %}<span class="th-sub grp-note hide-sm" data-sum-note="1">{{ c.note }}</span>{% endif %}</th>{% endfor %}{% if data.amounts is defined and data.amounts %}<th class="hide-sm hide-md"></th>{% endif %}</tr>{% endif %}
-<tr><th>{{ data.kids[0].level_ko if data.kids else '조직' }}</th>{% for c in phases %}<th class="num{{ ' hide-sm alt-col' if c.group == 'alt' }}{{ ' sum-col' if c.key == 'sum' }}" data-col="{{ c.key }}">{{ c.label }}{% if c.sub %}<span class="th-sub">{{ c.sub }}{% if c.state == 'open' %} · 진행 중{% endif %}</span>{% endif %}</th>{% endfor %}
-{% if amt %}<th class="num hide-sm hide-md">{{ word }} 시상</th>{% endif %}</tr>
-{% for r in data.rows %}
-<tr class="go" data-org="{{ r.path_key }}"><td class="strong"><a class="row-name" href="{{ r.href }}">{% if r.direct %}바로 소속{% else %}{{ r.title }}{% endif %}</a> <span class="chip">{{ '사람' if r.direct else r.level_ko }}</span>
-  <div class="sm-sub org-more"><span>대상 {{ r.n_target }} · 가동 {{ r.n_active }}{% if not confirmed %} · 근접 {{ r.n_near }}{% endif %} · 미가동 {{ r.n_inactive }}</span>{% if r.alt_line %}<span class="only-sm" data-alt-line="1">조건 1-2 {{ r.alt_line }}</span>{% endif %}<span>달성률 {% if r.achieve_rate is not none %}{{ (r.achieve_rate * 100)|round(1) }}%{% else %}-{% endif %} · 순위 {% if r.rank %}{{ r.rank }}위{% else %}-{% endif %}</span></div></td>
-{% for v in r.cells %}{{ cell(r, loop.index0, r.path_key, here_q) }}{% endfor %}
-{% if amt %}{% set a = amt.by_org.get(r.path_key) %}<td class="num hide-sm hide-md">{% if a is not none %}{{ word }} {{ a|won }}원{% elif amt.in_kind %}여행·물품{% else %}-{% endif %}</td>{% endif %}</tr>
-{% endfor %}
-<tr class="sum"><td class="strong"><span class="row-name">합계</span><div class="sm-sub org-more"><span>대상 {{ t.n_target }} · 가동 {{ t.n_active }}{% if not confirmed %} · 근접 {{ t.n_near }}{% endif %} · 미가동 {{ t.n_inactive }}</span>{% if t.alt_line %}<span class="only-sm" data-alt-line="1">조건 1-2 {{ t.alt_line }}</span>{% endif %}</div></td>
-{% for v in t.cells %}{{ cell(t, loop.index0, 'all', here_q) }}{% endfor %}
-{% if amt %}<td class="num hide-sm hide-md">{% if amt.total is not none %}{{ word }} {{ amt.total|won }}원{% elif amt.in_kind %}여행·물품{% else %}-{% endif %}</td>{% endif %}</tr>
-</table></div>
-<details class="card org-detail" style="margin-top:12px" data-org-detail="1">{% set detail_keys = ('target', 'active', 'inactive') if confirmed else ('target', 'active', 'near', 'inactive') %}<summary>자세히 · 대상, 가동, {{ '' if confirmed else '근접, ' }}미가동, 달성률, 순위</summary>
-<div class="tablecard"><table>
-<tr><th>{{ data.kids[0].level_ko if data.kids else '조직' }}</th><th class="num">대상</th><th class="num">가동</th>{% if not confirmed %}<th class="num">근접</th>{% endif %}<th class="num">미가동</th><th class="num hide-sm">달성률</th><th class="num hide-sm">순위</th></tr>
-{% for r in data.rows %}<tr><td>{% if r.direct %}바로 소속{% else %}{{ r.title }}{% endif %}<div class="sm-sub"><span>달성률 {% if r.achieve_rate is not none %}{{ (r.achieve_rate * 100)|round(1) }}%{% else %}-{% endif %} · 순위 {% if r.rank %}{{ r.rank }}위{% else %}-{% endif %}</span></div></td>{% for k in detail_keys %}<td class="num">{{ cnt(r['n_' ~ k]|string ~ '명', k, r.path_key, here_q) }}</td>{% endfor %}
-<td class="num hide-sm">{% if r.achieve_rate is not none %}{{ (r.achieve_rate * 100)|round(1) }}%{% else %}-{% endif %}</td><td class="num hide-sm">{% if r.rank %}{{ r.rank }}위{% else %}-{% endif %}</td></tr>{% endfor %}
-<tr class="sum"><td>합계<div class="sm-sub"><span>달성률 {% if t.achieve_rate is not none %}{{ (t.achieve_rate * 100)|round(1) }}%{% else %}-{% endif %}</span></div></td>{% for k in detail_keys %}<td class="num">{{ cnt(t['n_' ~ k]|string ~ '명', k, 'all', here_q) }}</td>{% endfor %}<td class="num hide-sm">{% if t.achieve_rate is not none %}{{ (t.achieve_rate * 100)|round(1) }}%{% else %}-{% endif %}</td><td class="num hide-sm">-</td></tr>
-</table></div>
-<p class="cap" style="margin:8px 0 0">달성 인원 순위는 바로 아래 조직끼리 견줍니다.{% if not confirmed %} 구간 근접은 다음 구간까지 {{ data.near_pcts|join(', ') }}% 이내입니다.{% endif %}</p></details>
+<div class="steps" data-steps="{{ phases|length }}">{% for c in phases %}{% if c.key != 'final' %}{{ step(c, loop.index0) }}{% endif %}{% endfor %}</div>
+{% for c in phases %}{% if c.key == 'final' %}{{ step(c, loop.index0) }}{% endif %}{% endfor %}
+{% if sel.chain_text %}<p class="cap" style="font-weight:600;color:var(--ink)" data-chain="1">{{ sel.chain_text }}</p>{% endif %}
+{% set sum_note = (phases|selectattr('note')|first) if phases else none %}{% if sum_note %}<p class="cap" style="font-weight:600;color:var(--ink)" data-sum-note="small">{{ sum_note.note }}. 달마다 대상은 앞 달까지 연속이 살아 있는 사람입니다.</p>{% endif %}
+<p class="cap" data-totals="1">전체 {{ shape.metric_ko }} 합계 <b data-total-value="{{ t.value|int }}">{{ man(t.value) }}</b>({{ pr.val(t.value, shape)|trim }}){% if confirmed %} <span class="chip good tiny">확정</span>{% endif %} · 대상 {{ t.n_target }}명 · 가동 {{ t.n_active }}명 · 미가동 {{ t.n_inactive }}명{% if t.n_left %} · 퇴사 {{ t.n_left }}명의 퇴사 전 실적 포함{% endif %}{% if not confirmed and not sum_col %} · <span data-near-card="1">구간 근접 {{ t.n_near }}명(다음 구간까지 {{ data.near_pcts|join(', ') }}% 이내)</span>{% endif %}</p>
+<p class="cap" data-metric-note="1">숫자를 누르면 아래에 그 사람들의 명단이 열립니다. {{ metric_note }} 칸의 금액은 그 달의 실적 합계이고 {{ '확정한 값' if confirmed else '예상' }}입니다. 만원 단위로 줄여 보이며 그 아래 자리는 버립니다.{% if confirmed and confirmed.window_note and phases|selectattr('group', 'equalto', 'main')|list %} <span data-window-note="1">{{ confirmed.window_note }}{% if data.detail == 'values' %} 달 칸에는 실적 합계만 보입니다.{% endif %}</span>{% endif %}{% if t.plains|select('ne', none)|list %} 가중 인정이 든 달은 인정한 값을 먼저 적고 '원래' 에 합산에 쓰는 값을 적었습니다.{% endif %}</p>
 {% else %}<div class="card" style="margin-top:16px"><div class="k">이 조직 아래에 범위 안 설계사가 없습니다</div></div>{% endif %}
+
+{# ---------- 바로 아래 조직마다 한 줄. 줄을 누르면 한 단계 아래로 간다 #}
+{% if data.rows and (people is none or direct or data.kids) %}
+<h2 class="sec" id="orgs">{{ (data.kids[0].level_ko if data.kids else '조직') }}별 진척</h2>
+<div class="rows" data-org-cards="{{ data.rows|length }}">{% for r in data.rows %}
+<a class="row" href="{{ r.href }}" data-org-card="{{ r.path_key }}">
+  <span class="nm">{% if r.direct %}바로 소속{% else %}{{ r.title }}{% endif %} <span class="chip">{{ '사람' if r.direct else r.level_ko }}</span><small>{{ r.n_target }}명</small></span>
+  <span class="rt" data-card-final="{{ r.n_achieved }}">최종 {{ r.n_achieved }}명<small>합계 {{ man(r.sum_value if r.sum_value is defined and r.sum_value is not none else r.value) }}</small></span>
+  <span class="meta">{% for c in phases %}{% set v = r.cells[loop.index0] %}{% if c.key == 'final' %}{% elif v == '시작 전' %}{% elif c.key == 'sum' %}<span>합산 <b>{{ v.split('명')[0] or '-' }}</b>명</span>{% elif c.group == 'alt' %}{% if v %}<span>조건 1-2 {{ c.short }} <b>{{ v.split('명')[0] }}</b>명</span>{% endif %}{% elif v %}<span>{{ c.label }} <b>{{ v.split('명')[0] }}</b>명</span>{% endif %}{% endfor %}<span>미달성 <b>{{ r.n_missed }}</b>명</span></span>
+</a>{% endfor %}</div>
 {% endif %}
 
 {% macro mark_word(m) %}{% if m.state == 'future' %}시작 전{% elif m.met %}달성{% elif m.state == 'open' %}진행 중{% elif m.met is not none %}미달{% endif %}{% endmacro %}
-{% macro mark_class(m) %}{{ {'done': ('good' if m.met else ('bad' if m.met is not none else '')), 'open': ('good' if m.met else 'blue')}.get(m.state, '') }}{% endmacro %}
-{% macro month_chips(months, marks) %}{# 휴대폰의 달별 줄. 달, 실적, 달성 표시를 한 칩에 #}{% for m in months %}<span class="chip tiny mk {{ mark_class(m) if marks }}" data-mark="{{ m.state }}{{ '-met' if m.met }}">{{ m.label }}{% if m.state != 'future' %} {{ man(m.value) }}{% endif %}{% if marks or m.state == 'future' %} {{ mark_word(m) }}{% endif %}</span>{% endfor %}{% endmacro %}
-{% macro person_rows(rows, v, on_seq=none, show_amt=false, attr='data-agent') %}{% for x in rows %}{% set org_name = x.org or x.branch or '-' %}<tr {{ attr }}="{{ x.code }}" data-total="{{ x.total|int }}"><td class="strong">{% if x.href %}<a href="{{ x.href }}" data-person="{{ x.agent_id }}">{{ x.name }}</a>{% else %}<span data-person-left="{{ x.agent_id }}">{{ x.name }}</span> <span class="chip tiny">퇴사</span>{% endif %}
-  <div class="sm-sub"><span>{{ org_name }}</span>{% if x.months %}<span class="marks only-sm">{{ month_chips(x.months, v.marks) }}</span>{% endif %}</div></td>
-<td class="hide-sm hide-md">{{ org_name }}</td>
-{% for m in x.months %}<td class="num hide-sm{{ ' on' if m.seq == on_seq }}" data-month="{{ m.seq }}"{% if m.value is not none %} data-value="{{ m.value|int }}"{% endif %}>{% if m.state == 'future' %}<span class="soft">시작 전</span>{% else %}{{ pr.val(m.value, shape) }}{% if m.plain is not none %}<div class="cell-amt">원래 {{ pr.val(m.plain, shape) }}</div>{% endif %}{% if v.marks %}<div><span class="chip tiny mk {{ mark_class(m) }}">{{ mark_word(m) }}</span></div>{% endif %}{% endif %}</td>{% endfor %}
-<td class="num"><b>{{ pr.val(x.total, shape) }}</b>{% if v.sum_target and x.sum_left is not none %}<div class="sm-sub"><span>{% if x.sum_left %}{{ v.sum_target_text }}까지 {{ pr.val(x.sum_left, shape)|trim }}{% else %}{{ v.sum_target_text }} 채움{% endif %}</span></div>{% endif %}</td>
-{% if v.sum_target %}<td class="num hide-sm hide-md"{% if x.sum_left is not none %} data-sum-left="{{ x.sum_left|int }}"{% endif %}>{% if x.sum_left is none %}-{% elif x.sum_left %}{{ pr.val(x.sum_left, shape) }}{% else %}채움{% endif %}</td>{% endif %}
-<td><span class="chip {{ {'met': 'good', 'open': 'blue', 'miss': 'bad'}.get(x.status, '') }}">{{ x.status_ko }}</span></td>
-{% if show_amt %}<td class="num hide-sm hide-md word">{% if x.r.amount is not none %}{{ word }} {{ x.r.amount|won }}원{% elif x.r.reward %}{{ x.r.reward }}{% else %}-{% endif %}</td>{% endif %}</tr>{% endfor %}{% endmacro %}
-{% macro person_head(title, v, on_seq=none, show_amt=false) %}<tr><th>{{ title }}</th><th class="hide-sm hide-md">지점</th>{% for w in v.windows %}<th class="num hide-sm{{ ' on' if w.seq == on_seq }}">{{ w.label }}</th>{% endfor %}
-<th class="num">{{ '합산 ' if v.windows }}{{ shape.metric_ko }}</th>{% if v.sum_target %}<th class="num hide-sm hide-md">합산 {{ v.sum_target_text }}까지</th>{% endif %}<th>상태</th>{% if show_amt %}<th class="num hide-sm hide-md">{{ word }} 시상</th>{% endif %}</tr>{% endmacro %}
 
-{% if roster and roster.unavailable %}
-<h2 class="sec" id="roster" data-roster-who="{{ roster.who }}">{{ roster.title }}</h2>
+{# ---------- 명단. 숫자 칸이나 거르기 칩을 누르면 열린다 #}
+{% if data.rows %}
+{% set rr = t if all_row else ((data.rows|selectattr('path_key', 'equalto', row_key)|list|first) or t) %}
+{% set row_q = (row_key if not all_row else 'all')|urlencode %}
+<h2 class="sec" id="roster"{% if roster %} data-roster-who="{{ roster.who }}"{% endif %}>명단{% if roster %} · {{ roster.title }}{% if not roster.unavailable %} {{ roster.n }}명{% endif %}{% if roster.confirmed %} <span class="chip good tiny">확정</span>{% endif %}{% endif %}</h2>
+<div class="seg" aria-label="명단 거르기" data-roster-chips="1">{% for k, lab, n in [('target', '대상', rr.n_target), ('final', '최종 달성', rr.n_achieved), ('missed', '미달성', rr.n_missed), ('sum', '합산 달성', rr.n_sum if sum_col else none), ('active', '가동', rr.n_active), ('inactive', '미가동', rr.n_inactive), ('near', '구간 근접', none if confirmed else rr.n_near)] if n is not none %}<a class="{{ 'on' if roster and roster.who == k }}" href="{{ here_q }}&who={{ k }}&row={{ row_q }}#roster" data-chip="{{ k }}">{{ lab }}<span>{{ n }}</span></a>{% endfor %}</div>
+{% if not roster %}<p class="cap">위의 숫자나 칩을 누르면 그 사람들의 명단이 여기에 열립니다.</p>
+{% elif roster.unavailable %}
 <div class="card" style="margin-top:12px" data-roster-unavailable="1"><div class="k"><span class="chip good">확정</span> 이 명단은 낼 수 없습니다</div><div class="cap">{{ roster.unavailable }} 사람별 실적과 달성 여부는 최종 달성과 미달성 명단에서 봅니다. · <a class="tap" href="{{ here_q }}">명단 닫기</a></div></div>
-{% elif roster %}
-<h2 class="sec" id="roster" data-roster-who="{{ roster.who }}">{{ roster.title }} {{ roster.n }}명{% if roster.confirmed %} <span class="chip good tiny">확정</span>{% endif %}</h2>
+{% else %}
 <p class="cap" data-roster-summary="1">{% for t2, n2 in roster.summary %}{{ t2 }} {{ n2 }}명{{ ', ' if not loop.last }}{% endfor %}{% if not roster.summary %}해당하는 사람이 없습니다{% endif %} · <a class="tap" href="{{ here_q }}">명단 닫기</a></p>
 {% if roster.sortable and roster.n > 1 %}<div class="seg" aria-label="명단 순서" data-roster-sort="{{ roster.sort }}">{% for k, v in roster.sorts.items() %}<a class="{{ 'on' if roster.sort == k }}" href="{{ here_q }}&who={{ roster.who }}&row={{ roster.row|urlencode }}{{ '&sort=sum' if k == 'sum' }}#roster">{{ v }}</a>{% endfor %}</div>{% endif %}
-{% for g in roster.groups %}<div class="card tablecard roster-table people-table md-sub" style="margin-top:12px" data-roster-group="{{ g.path_key }}"><table>
-{{ person_head(g.title ~ ' ' ~ g.people|length ~ '명', roster, roster.on_seq) }}
-{{ person_rows(g.people, roster, roster.on_seq, false, 'data-roster-agent') }}
-</table></div>{% endfor %}
-<p class="cap">{{ metric_note }} 실적은 {{ '확정한 값' if roster.confirmed else '예상' }}이고 시상 금액은 싣지 않습니다. 이름을 누르면 개인 화면으로 갑니다.{% if roster.has_plain %} 가중 인정이 든 달은 인정한 값을 먼저 적고 '원래' 에 합산에 쓰는 값을 적었습니다.{% endif %}{% if roster.window_note %} <span data-window-note="roster">{{ roster.window_note }}</span>{% endif %} {{ roster.estimate_note }}</p>
+{% for g in roster.groups %}<h3 class="rows-h">{{ g.title }} {{ g.people|length }}명</h3>
+<div class="rows" data-roster-group="{{ g.path_key }}">{{ pr.person_rows(g.people, roster, shape, man, roster.on_seq, false, 'data-roster-agent') }}</div>{% endfor %}
+<p class="cap">{{ metric_note }} 실적은 {{ '확정한 값' if roster.confirmed else '예상' }}이고 시상 금액은 싣지 않습니다. 줄을 누르면 개인 화면으로 갑니다.{% if roster.has_plain %} 가중 인정이 든 달은 인정한 값을 먼저 적고 '원래' 에 합산에 쓰는 값을 적었습니다.{% endif %}{% if roster.window_note %} <span data-window-note="roster">{{ roster.window_note }}</span>{% endif %} {{ roster.estimate_note }}</p>
+{% endif %}
 {% endif %}
 
+{# ---------- 사람별. 맨 아래 조직과 본부 화면에서 그 조직 사람 전원을 줄 카드로 보인다 #}
 {% if people is not none %}
 <h2 class="sec" id="people">{{ '바로 소속인 사람' if direct else '사람별 달성 현황' }} {{ summary.n }}명</h2>
-<p class="cap">팀원 달성 현황과 같은 값입니다. 합산 실적이 큰 순이고 이름을 누르면 개인 화면으로 갑니다. {{ metric_note }}</p>
-<div class="seg" aria-label="달성과 미달성 거르기" data-people-filter="{{ pv.f }}">{% for k, v in pv.filters.items() %}<a class="{{ 'on' if pv.f == k }}" href="{{ here_q }}{{ ('&f=' ~ k) if k != 'all' }}#people">{{ v }} {{ pv.counts[k] }}명</a>{% endfor %}</div>
-{% if pv.f == 'miss' %}<p class="cap" style="margin:6px 0 0">미달성은 아직 달성하지 않은 사람 모두입니다. 진행 중인 사람도 들어 있습니다.</p>{% endif %}
-{% if pv.rows %}<div class="card tablecard people-table md-sub" style="margin-top:12px" data-people="1"><table>
-{{ person_head('성명', pv, none, show_amount) }}
-{{ person_rows(pv.rows, pv, none, show_amount) }}
-</table></div>
+<div class="seg" aria-label="달성과 미달성 거르기" data-people-filter="{{ pv.f }}">{% for k, v in pv.filters.items() %}<a class="{{ 'on' if pv.f == k }}" href="{{ here_q }}{{ ('&f=' ~ k) if k != 'all' }}#people">{{ v }}<span>{{ pv.counts[k] }}</span></a>{% endfor %}</div>
+{% if pv.f == 'miss' %}<p class="cap">미달성은 아직 달성하지 않은 사람 모두입니다. 진행 중인 사람도 들어 있습니다.</p>{% endif %}
+{% if pv.rows %}<div class="rows" data-people="1">{{ pr.person_rows(pv.rows, pv, shape, man, none, show_amount, 'data-agent', word) }}</div>
 {% elif not pv.zero %}<div class="card" style="margin-top:12px"><div class="k">해당하는 사람이 없습니다</div></div>{% endif %}
 {% if pv.zero %}<details class="card org-detail" style="margin-top:12px" data-people-zero="{{ pv.zero|length }}"{{ ' open' if not pv.rows }}><summary>실적이 없는 사람 {{ pv.zero|length }}명 · 미달성</summary>
-<div class="tablecard people-table md-sub"><table>
-{{ person_head('성명', pv, none, false) }}
-{{ person_rows(pv.zero, pv, none, false) }}
-</table></div></details>{% endif %}
-<p class="cap">실적은 {{ '확정한 값' if confirmed else '예상' }}입니다.{% if not show_amount %} 시상 금액은 싣지 않습니다.{% endif %}{% if pv.has_plain %} 가중 인정이 든 달은 인정한 값을 먼저 적고 '원래' 에 합산에 쓰는 값을 적었습니다.{% endif %}{% if not confirmed %} 구간 근접은 다음 구간까지 {{ summary.near_text }} 이내입니다.{% endif %}</p>
+<div class="rows">{{ pr.person_rows(pv.zero, pv, shape, man, none, false) }}</div></details>{% endif %}
+<p class="cap">팀원 달성 현황과 같은 값입니다. 합산 실적이 큰 순이고 줄을 누르면 개인 화면으로 갑니다. {{ metric_note }} 실적은 {{ '확정한 값' if confirmed else '예상' }}입니다.{% if not show_amount %} 시상 금액은 싣지 않습니다.{% endif %}{% if pv.has_plain %} 가중 인정이 든 달은 인정한 값을 먼저 적고 '원래' 에 합산에 쓰는 값을 적었습니다.{% endif %}{% if not confirmed %} 구간 근접은 다음 구간까지 {{ summary.near_text }} 이내입니다.{% endif %}</p>
 {% endif %}
 
+{# ---------- 자세히. 예전의 조직별 표다. 줄마다 칸별 인원과 실적, 원래 값, 무효와 진행 중을 모두 싣는다 #}
+{% macro cell(r, i, rowk, hq) %}{% set c = phases[i] %}{% set v = r.cells[i] %}{% set sv = r.sums[i] %}
+<td class="num {{ 'soft' if v == '시작 전' }}{{ ' sum-col' if c.key == 'sum' }}" data-cell="{{ c.key }}"{% if sv is not none %} data-amt="{{ sv|int }}"{% endif %}>
+{%- if c.key == 'sum' %}{{ money(sv, 'cell-big') }}<div class="cell-line"><span class="cell-pre">{{ c.pre }}</span> {{ cnt(v, cell_who(c.key), rowk, hq) }}</div>
+{%- elif c.key == 'final' %}{{ cnt(v, cell_who(c.key), rowk, hq) }}{{ money(sv) }}<div class="cell-line"><span class="cell-pre">미달성</span> {{ cnt(r.n_missed|string ~ '명', 'missed', rowk, hq) }}</div><div class="cell-line" data-lost="{{ r.n_lost }}" data-open="{{ r.n_open }}"><span class="cell-pre">무효 {{ r.n_lost }}명</span><span class="cell-pre">· 진행 중 {{ r.n_open }}명</span></div>
+{%- elif c.chain and v != '시작 전' %}{% set tv = r.targets[i] %}<div class="cell-line" data-line="target"><span class="cell-pre">대상자</span> {{ cnt(tv, c.tkey, rowk, hq) if tv else '-' }}</div><div class="cell-line" data-line="met"><span class="cell-pre">달성</span> {{ cnt(v, cell_who(c.key), rowk, hq) if v else '-' }}</div>{{ money(sv) }}{% if r.plains[i] is not none %}<div class="cell-amt" data-plain="{{ r.plains[i]|int }}">원래 {{ man(r.plains[i]) }}</div>{% endif %}
+{%- else %}{{ cnt(v, cell_who(c.key), rowk, hq) }}{{ money(sv) }}{% if r.plains[i] is not none %}<div class="cell-amt" data-plain="{{ r.plains[i]|int }}">원래 {{ man(r.plains[i]) }}</div>{% endif %}{% endif %}</td>{% endmacro %}
+
+{% if data.rows and (people is none or direct or data.kids) %}{% set amt = data.amounts if data.amounts is defined else none %}
+<details class="card org-detail" style="margin-top:24px" data-org-table="1"><summary>자세히 · {{ (data.kids[0].level_ko if data.kids else '조직') }}별 표{% if amt %}와 {{ word }} 시상{% endif %}</summary>
+<p class="cap">줄마다 칸별 인원과 실적 합계를 모두 실었습니다. 숫자를 누르면 그 줄의 명단이 열립니다. 좁은 화면에서는 표를 옆으로 넘겨 봅니다.</p>
+<div class="tablecard org-table" data-org-rows="1"><table>
+{% set glabels = phases|map(attribute='group_label')|select|list %}
+{% if glabels %}<tr class="grp" data-groups="1"><th></th>{% for c in phases if c.gspan %}<th class="num grp-h" colspan="{{ c.gspan }}">{{ c.group_label }}{% if c.note %}<span class="th-sub grp-note" data-sum-note="1">{{ c.note }}</span>{% endif %}</th>{% endfor %}{% if amt %}<th></th>{% endif %}</tr>{% endif %}
+<tr><th>{{ data.kids[0].level_ko if data.kids else '조직' }}</th>{% for c in phases %}<th class="num{{ ' sum-col' if c.key == 'sum' }}" data-col="{{ c.key }}">{{ c.label }}{% if c.sub %}<span class="th-sub">{{ c.sub }}{% if c.state == 'open' %} · 진행 중{% endif %}</span>{% endif %}</th>{% endfor %}
+{% if amt %}<th class="num">{{ word }} 시상</th>{% endif %}</tr>
+{% for r in data.rows %}
+<tr class="go" data-org="{{ r.path_key }}"><td class="strong"><a class="row-name" href="{{ r.href }}">{% if r.direct %}바로 소속{% else %}{{ r.title }}{% endif %}</a> <span class="chip">{{ '사람' if r.direct else r.level_ko }}</span></td>
+{% for v in r.cells %}{{ cell(r, loop.index0, r.path_key, here_q) }}{% endfor %}
+{% if amt %}{% set a = amt.by_org.get(r.path_key) %}<td class="num">{% if a is not none %}{{ word }} {{ a|won }}원{% elif amt.in_kind %}여행·물품{% else %}-{% endif %}</td>{% endif %}</tr>
+{% endfor %}
+<tr class="sum"><td class="strong"><span class="row-name">합계</span></td>
+{% for v in t.cells %}{{ cell(t, loop.index0, 'all', here_q) }}{% endfor %}
+{% if amt %}<td class="num">{% if amt.total is not none %}{{ word }} {{ amt.total|won }}원{% elif amt.in_kind %}여행·물품{% else %}-{% endif %}</td>{% endif %}</tr>
+</table></div></details>
+<details class="card org-detail" style="margin-top:12px" data-org-detail="1">{% set detail_keys = ('target', 'active', 'inactive') if confirmed else ('target', 'active', 'near', 'inactive') %}<summary>자세히 · 대상, 가동, {{ '' if confirmed else '근접, ' }}미가동, 달성률, 순위</summary>
+<div class="tablecard"><table>
+<tr><th>{{ data.kids[0].level_ko if data.kids else '조직' }}</th><th class="num">대상</th><th class="num">가동</th>{% if not confirmed %}<th class="num">근접</th>{% endif %}<th class="num">미가동</th><th class="num">달성률</th><th class="num">순위</th></tr>
+{% for r in data.rows %}<tr><td>{% if r.direct %}바로 소속{% else %}{{ r.title }}{% endif %}</td>{% for k in detail_keys %}<td class="num">{{ cnt(r['n_' ~ k]|string ~ '명', k, r.path_key, here_q) }}</td>{% endfor %}
+<td class="num">{% if r.achieve_rate is not none %}{{ (r.achieve_rate * 100)|round(1) }}%{% else %}-{% endif %}</td><td class="num">{% if r.rank %}{{ r.rank }}위{% else %}-{% endif %}</td></tr>{% endfor %}
+<tr class="sum"><td>합계</td>{% for k in detail_keys %}<td class="num">{{ cnt(t['n_' ~ k]|string ~ '명', k, 'all', here_q) }}</td>{% endfor %}<td class="num">{% if t.achieve_rate is not none %}{{ (t.achieve_rate * 100)|round(1) }}%{% else %}-{% endif %}</td><td class="num">-</td></tr>
+</table></div>
+<p class="cap" style="margin:8px 0 0">달성 인원 순위는 바로 아래 조직끼리 견줍니다.{% if not confirmed %} 구간 근접은 다음 구간까지 {{ data.near_pcts|join(', ') }}% 이내입니다.{% endif %}</p></details>
+{% endif %}
+
+{{ pr.gate_cards(gates) }}
 {{ pr.versions(sel.versions) }}
 <p class="cap" data-note="org">{{ data.note }} 순위는 이 화면에서 보이는 조직끼리만 매깁니다.</p>
 <p class="cap" data-note="basis">{{ basis_note(sel, {'basis': data.basis}, none if confirmed else ref) }}</p>

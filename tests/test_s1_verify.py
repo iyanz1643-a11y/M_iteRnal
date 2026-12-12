@@ -213,7 +213,7 @@ def test_team_screen_and_org_rollup_agree(env):
         assert v["net_count"] == sum(rows[m][0] for m in members)
         assert v["agent_count"] == len(members) == len({m for m in members if code_to_id[m] in perf})
     home = c.get("/").text
-    m = re.search(r'<div class="k">인정보험료</div><div class="big">([^<]*)<span class="unit">원</span></div><div class="cap">순건수 ([^건]*)건', home)
+    m = re.search(r'data-home="team">.*?data-col="premium">([^<]*)원</div>.*?data-col="net">([^<]*)<small>건', home, re.S)
     ga = _rollup(con, sync.root_id(con))
     assert (_num(m.group(1)), _num(m.group(2))) == (ga["converted_premium"], ga["net_count"])
     # GA 합계 + 설계사가 빈 계약 + 소속이 없는 사람 = 원장 전체 (업적 규칙으로)
@@ -241,7 +241,7 @@ def test_manager_sees_only_own_branch_and_totals_match(env):
     v = _rollup(con, head["org_id"])
     assert v["converted_premium"] == sum(r[1] for code, r in rows.items() if code in inside)
     home = c.get("/").text
-    m = re.search(r'<div class="k">인정보험료</div><div class="big">([^<]*)<span class="unit">원</span>', home)
+    m = re.search(r'data-home="team">.*?data-col="premium">([^<]*)원</div>', home, re.S)
     assert _num(m.group(1)) == sum(perf[a]["converted_premium"] for a in orgs.members(con, head["org_id"], YM))
     # 범위 밖 주소
     for path in ("/org/heads", "/org/accounts", "/org/audit", "/data/staff", "/promo/publish", "/promo/tiers"):
@@ -361,7 +361,7 @@ def test_mid_month_leaver_counts_the_same_on_screen_and_rollup(tmp_path, monkeyp
     on_screen = sum(v[1] for code, v in screen.items() if code in under)
     assert _rollup(con, hq)["converted_premium"] == on_screen == performance.org_rollup(con, hq, YM)["converted_premium"]
     ga = _rollup(con, sync.root_id(con))
-    m = re.search(r'<div class="k">인정보험료</div><div class="big">([^<]*)<span class="unit">원</span></div><div class="cap">순건수 ([^건]*)건', c.get("/").text)
+    m = re.search(r'data-home="team">.*?data-col="premium">([^<]*)원</div>.*?data-col="net">([^<]*)<small>건', c.get("/").text, re.S)
     assert (_num(m.group(1)), _num(m.group(2))) == (ga["converted_premium"], ga["net_count"])
 
     # 퇴사자 줄에는 퇴사 표시와 퇴사일이 붙는다. 다른 사람 줄에는 없다

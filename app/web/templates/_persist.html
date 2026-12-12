@@ -18,7 +18,7 @@
   <div class="card" data-kind="{{ kind }}">{% if c.rate is none %}
     <div class="k"><span class="dot off"></span>{{ c.kind_ko }} 유지율</div><div class="big na">자료 없음</div>
     <div class="cap">{% if c.period_ym %}{{ c.period_ym|ymko }} 자료에 대상 계약이 없습니다{% else %}이 기준 월까지 실은 {{ c.kind_ko }} 자료가 없습니다{% endif %}</div>
-  {% else %}<div class="ringbox">{{ ui.ring(c.rate * 100, c.kind_ko ~ ' 유지율', color='var(--blue)') }}
+  {% else %}<div class="ringbox">{{ ui.ring(c.rate * 100, c.kind_ko ~ ' 유지율', color='var(--accent)') }}
     <div><div class="k">{{ c.kind_ko }} 유지율</div><div class="mid">{{ pct(c) }}</div><div class="cap">{{ count(c) }} · {{ c.period_ym|ymko }} 자료</div></div></div>
   {% endif %}</div>{% endfor %}
 </div>

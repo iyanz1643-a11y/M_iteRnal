@@ -25,6 +25,21 @@ templates.env.filters["when"] = lambda t: f"{int(t[5:7])}월 {int(t[8:10])}일 {
 templates.env.filters["ymko"] = lambda ym: f"{ym[:4]}년 {int(ym[4:6])}월" if ym and len(ym) >= 6 else ""
 
 
+def short_won(v) -> str | None:
+    """큰 숫자 칸과 줄 카드에 쓰는 짧은 금액 글. 1만원부터는 만원 단위로 줄인다(125만원, 39.9만원). 천원 아래는 버리고 1,000만원부터는
+    만원 아래도 버린다. 기준에 못 미친 값이 기준과 같은 글로 보이지 않게 올리지 않는다. 값이 없으면 None 이다. 정확한 값은 옆의 작은 글에 둔다."""
+    if v is None:
+        return None
+    sign, v = ("-" if v < 0 else ""), abs(int(v))
+    if v < 10_000:
+        return f"{sign}{v:,}원"
+    man, frac = divmod(v // 1_000, 10)
+    return f"{sign}{man:,}.{frac}만원" if frac and man < 1_000 else f"{sign}{man:,}만원"
+
+
+templates.env.filters["manwon"] = lambda v: short_won(v) or "-"
+
+
 def _qs(params: dict, **kw) -> str:
     """화면의 거르기 단추가 쓰는 주소 뒤 꼬리. params 에 kw 를 덮어쓰고 빈 값은 뺀다."""
     merged = {**params, **kw}

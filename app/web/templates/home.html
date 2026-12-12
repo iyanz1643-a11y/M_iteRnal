@@ -21,11 +21,13 @@
 
 {% macro org(title, note=true) %}
 <h2 class="sec">{{ title }}</h2>
-<div class="grid g2">
-  <div class="card"><div class="ringbox">{{ ui.ring(d.team.active / d.team.n * 100 if d.team.n else 0, '가동률', color='var(--fill-green)') }}
-    <div><div class="k">가동률</div><div class="mid">{{ d.team.active }}<span class="unit">/ {{ d.team.n }}명</span></div><div class="cap">이번 달 순건수 1건 이상</div></div></div></div>
-  <div class="card"><div class="k">인정보험료</div><div class="big">{{ d.team.premium|won }}<span class="unit">원</span></div><div class="cap">순건수 {{ d.team.count|n }}건</div>{% if d.team.left %}<div class="cap">이번 달 퇴사 {{ d.team.left }}명의 퇴사 전 실적을 포함합니다.</div>{% endif %}</div>
+{# 업적 카드. 큰 숫자 셋이다(인정보험료, 순건수, 가동). 큰 숫자는 짧게 적고 정확한 값은 아래 작은 글에 둔다 #}
+<div class="kpis" style="margin-top:0" data-home="team">
+  <div class="kpi"><div class="k">인정보험료</div><div class="v">{{ ui.short(d.team.premium) }}</div><div class="d" data-col="premium">{{ d.team.premium|won }}원</div></div>
+  <div class="kpi"><div class="k">순건수</div><div class="v" data-col="net">{{ d.team.count|n }}<small>건</small></div><div class="d">성립에서 철회를 뺀 건수</div></div>
+  <div class="kpi"><div class="k"><span class="dot"></span>가동</div><div class="v">{{ d.team.active }}<small>명 / {{ d.team.n }}명</small></div><div class="d">가동률 {{ (d.team.active / d.team.n * 100)|round(1) if d.team.n else 0 }}% · 이번 달 순건수 1건 이상</div></div>
 </div>
+{% if d.team.left %}<p class="cap">이번 달 퇴사 {{ d.team.left }}명의 퇴사 전 실적을 포함합니다.</p>{% endif %}
 {% if note %}{{ ui.ref_note() }}{% endif %}
 {% if 'team_top' in d.show %}<div class="card" style="margin-top:16px" data-home="team_top"><div class="k" style="margin-bottom:18px">인정보험료 상위</div>{{ ui.bars(d.team.top, 'name', 'org', 'converted_premium') }}</div>{% endif %}
 {% endmacro %}
@@ -38,7 +40,7 @@
   {% if 'my_rank' in d.show %}<div class="card" data-home="my_rank">{% if d.my_rank %}<div class="k">내 순위</div><div class="big">{{ d.my_rank }}<span class="unit">위 / {{ d.rank_total }}명</span></div>
     <div class="track"><i style="left:{{ ((d.rank_total - d.my_rank) / ([d.rank_total - 1, 1]|max) * 100)|round(1) }}%"></i></div>
     <div class="track-ends"><span>{{ d.rank_total }}위</span><span>1위</span></div>
-    {% else %}<div class="k">내 순위</div><div class="mid" style="color:var(--faint)">집계 전</div><div class="cap">이번 달 실적이 반영되면 보입니다</div>{% endif %}</div>{% endif %}
+    {% else %}<div class="k">내 순위</div><div class="mid" style="color:var(--mute)">집계 전</div><div class="cap">이번 달 실적이 반영되면 보입니다</div>{% endif %}</div>{% endif %}
 </div>
 <div class="grid g3 keep" style="margin-top:16px">
   <div class="card"><div class="k">성립</div><div class="mid">{{ d.mine.new_count|n }}<span class="unit">건</span></div></div>

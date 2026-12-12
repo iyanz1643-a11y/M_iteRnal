@@ -11,7 +11,7 @@
 <div class="grid g2" style="margin-top:24px">
   <div class="card my-hero"><div class="k">지금 단계</div><div class="big word" data-level="{{ st.level.code }}">{{ st.level.name }}</div>
     <div class="cap">{% if st.next_level %}다음 단계는 {{ st.next_level.name }}입니다{% else %}다음 단계가 없습니다{% endif %}</div></div>
-  {% if st.next_level %}<div class="card"><div class="ringbox">{{ ui.ring((st.n_met / st.n_total * 100) if st.n_total else 0, '다음 단계 기준 충족', color='var(--fill-green)' if st.eligible else 'var(--blue)') }}
+  {% if st.next_level %}<div class="card"><div class="ringbox">{{ ui.ring((st.n_met / st.n_total * 100) if st.n_total else 0, '다음 단계 기준 충족', color='var(--ok)' if st.eligible else 'var(--accent)') }}
     <div><div class="k">다음 단계 기준</div><div class="mid">{{ st.n_met }}<span class="unit">/ {{ st.n_total }}개</span></div>
     <div class="cap">{{ '모두 채웠습니다. 다음 회차에서 승인을 기다립니다' if st.eligible else '남은 기준을 아래에서 봅니다' }}</div></div></div></div>{% endif %}
 </div>

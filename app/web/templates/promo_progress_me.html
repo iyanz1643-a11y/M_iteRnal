@@ -6,7 +6,7 @@
 <p class="lede">프로모션 {{ items|length }}건 가운데 {{ hit }}건에 실적이 잡혔습니다. 금액과 구간은 예상이며 확정은 보험사 정산을 따릅니다.</p>
 {{ ui.ref_note() }}
 {% set mq = ('&ym=' ~ head.ym) if not head.now else '' %}
-{% if ctx.role == 'manager' %}<div class="seg"><a href="/promo/progress?{{ mq[1:] }}">팀원 현황</a><a class="on" href="/promo/progress?view=me{{ mq }}">내 현황</a></div>{% endif %}
+{% if ctx.role == 'manager' %}<div class="seg tabs" aria-label="보기 고르기"><a href="/promo/progress?{{ mq[1:] }}">팀원 현황</a><a href="/promo/progress?view=org{{ mq }}">조직별</a><a class="on" href="/promo/progress?view=me{{ mq }}">내 현황</a></div>{% endif %}
 {{ pr.month_seg(head, '/promo/progress?view=me' if ctx.role == 'manager' else '/promo/progress') }}
 {{ pr.gate_cards(gates) }}
 {% if not items %}<div class="card" style="margin-top:32px"><div class="k">게시된 프로모션이 없습니다</div></div>{% endif %}
@@ -21,7 +21,7 @@
   <div class="pcard">
     <div><div class="k">예상 시상</div>
       {% if r.amount is not none %}<div class="big">{{ r.amount|won }}<span class="unit">원</span></div>
-      {% else %}<div class="mid" style="color:var(--faint)">원문 확인</div><div class="cap">조건별 지급률이라 금액을 내지 않습니다</div>{% endif %}
+      {% else %}<div class="mid soft">원문 확인</div><div class="cap">조건별 지급률이라 금액을 내지 않습니다</div>{% endif %}
       <div class="cap">대상 실적 {{ pr.val(r.value, p) }}</div></div>
     <div class="ladder">{% for x in r.parts or [] %}<div class="rung {{ 'hit' if x.amount }}"><span>{{ x.timing }}</span><b>{{ x.amount|won }}원</b></div>{% endfor %}
       {% if p.target_note %}<div class="cap">대상: {{ p.target_note }}</div>{% endif %}</div>
@@ -34,8 +34,8 @@
       {% if b.open_label %}<div class="mid">{{ b.open_label }}</div><div class="cap" data-days-left="{{ b.days_left }}">{{ '오늘 마감' if b.days_left == 0 else '남은 날 ' ~ b.days_left ~ '일' }}</div>
       {% elif b.stage == 'before' or b.stage == 'between' %}<div class="mid">{{ b.target_label }}</div><div class="cap">{{ b.target_from|md }}에 열립니다</div>
       {% elif b.state == 'achieved' %}<div class="big">{{ b.secured_reward or r.reward }}</div>
-      {% else %}<div class="mid" style="color:var(--red)">{{ b.state_ko }}</div>{% endif %}
-      {% if b.next %}<div class="cap" style="color:var(--blue);font-weight:600" data-bridge-gap="{{ b.next.gap|int }}">{% if b.next.gate %}문턱까지 {{ pr.val(b.next.gap, p) }} 남았습니다{% else %}{{ b.next.tier_no }}단계까지 {{ pr.val(b.next.gap, p) }} 남았습니다 · 보상 {{ b.next.reward }}{% endif %}</div>{% endif %}
+      {% else %}<div class="mid bad-t">{{ b.state_ko }}</div>{% endif %}
+      {% if b.next %}<div class="cap todo-next" data-bridge-gap="{{ b.next.gap|int }}">{% if b.next.gate %}문턱까지 {{ pr.val(b.next.gap, p) }} 남았습니다{% else %}{{ b.next.tier_no }}단계까지 {{ pr.val(b.next.gap, p) }} 남았습니다 · 보상 {{ b.next.reward }}{% endif %}</div>{% endif %}
       {% if b.secured_tier_no %}<div class="cap" data-secured="{{ b.secured_tier_no }}">확보한 단계: {{ b.secured_tier_no }}단계 · {{ b.secured_reward }}</div>{% endif %}
       {% if b.capped %}<div class="cap" style="font-weight:600" data-capped="1">앞 창에서 확보한 단계보다 더 올라가지 않습니다</div>{% endif %}</div>
     <div class="ladder">{% for t in p.tiers|reverse %}<div class="rung {{ 'hit' if r.tier and t.tier_no <= r.tier.tier_no }} {{ 'next' if b.next and b.next.tier_no == t.tier_no and not b.next.gate }}">
@@ -44,6 +44,13 @@
   <p class="cap" style="margin-top:8px">{{ b.note }}</p>
 
   {% elif p.combine_rule in ('both', 'either') %}
+  <div class="pcard" data-now="1">
+    <div>{% if r.broken %}<div class="k">무효</div><div class="mid bad-t">조건 1 미달</div><div class="cap">두 조건을 모두 채워야 하는데 끝난 창을 놓쳤습니다</div>
+      {% elif r.tier %}<div class="k">지금 구간</div><div class="big">{{ r.reward }}</div>
+      {% else %}<div class="k">지금 구간</div><div class="mid soft">아직 없음</div>{% endif %}
+      {% if r.next %}<div class="cap todo-next">{{ {'each': ('조건 1-1' if p.has_alt else '조건 1') ~ ', 이번 창에서', 'alt': '조건 1-2, 이번 창에서'}.get(r.next.path, '조건 2, 합산에서') }} {{ pr.val(r.next.gap, p) }} 더 하면 {{ r.next.reward }}</div>{% endif %}</div>
+  </div>
+  {{ pr.phase_table(p, p.phase_rows, p.sum_row) }}
   {% if p.alt %}{% set al = p.alt %}<div class="card alt-box" style="margin-top:14px" data-alt="{{ 'achieved' if al.achieved else ('void' if al.broken else 'open') }}">
     <div class="k">{{ al.label }}{% if al.name and al.name != al.label %} · {{ al.name }}{% endif %}</div>
     <div class="mid word">{% if al.achieved %}{{ al.label }}로 달성했습니다{% elif al.broken %}{{ al.label }}도 놓쳤습니다{% else %}{{ al.label }} 대상입니다{% endif %}</div>
@@ -51,13 +58,12 @@
     <div class="phase-list">{% for w in al.rows %}<div class="phase {{ w.state }} {{ 'ok' if w.met }}"><div class="ph-head"><b>{{ w.label }}</b><span class="chip {{ 'good' if w.met else ('blue' if w.state == 'open' else '') }}">{{ '달성' if w.met else w.state_ko }}</span></div>
       <div class="cap" style="margin:2px 0 0">기준 {{ pr.val(w.min_value, p) }}</div>
       {% if w.state != 'future' %}<div class="ph-vals"><span>실적 <b>{{ pr.val(w.value, p) }}</b></span></div>{% endif %}
-      {% if w.left %}<div class="cap" style="color:var(--blue);font-weight:600;margin:2px 0 0" data-alt-left="{{ w.left|int }}">기준까지 {{ pr.val(w.left, p) }} 남았습니다</div>{% endif %}</div>{% endfor %}</div>
+      {% if w.left %}<div class="cap todo-next" style="margin:2px 0 0" data-alt-left="{{ w.left|int }}">기준까지 {{ pr.val(w.left, p) }} 남았습니다</div>{% endif %}</div>{% endfor %}</div>
   </div>{% endif %}
-  {{ pr.phase_table(p, p.phase_rows, p.sum_row) }}
   {% set pa = r.paths %}
   <div class="paths" data-paths="{{ p.combine_rule }}">
     <div class="path {{ 'ok' if pa.each.tier_no }}"><div class="k">{{ '조건 1-1' if p.has_alt else '조건 1' }} · 창마다 연속 달성</div>
-      <div class="mid">{% if pa.each.broken %}<span style="color:var(--red)">놓침</span>{% elif pa.each.tier_no %}달성{% else %}진행 중{% endif %}</div>
+      <div class="mid">{% if pa.each.broken %}<span class="bad-t">놓침</span>{% elif pa.each.tier_no %}달성{% else %}진행 중{% endif %}</div>
       <div class="cap">지금 창 {{ pr.val(pa.each.value, p) }} · {{ pa.each.pct|round|int }}%</div></div>
     <div class="path {{ 'ok' if pa.sum.tier_no }}"><div class="k">조건 2 · 기간 합산</div>
       <div class="mid">{% if pa.sum.tier_no %}달성{% else %}진행 중{% endif %}</div>
@@ -69,26 +75,20 @@
       {% if nx.each.state == 'broken' %}<div class="mid soft">연속이 끊겼습니다</div><div class="cap">합산으로 이어 갑니다</div>
       {% elif nx.each.state == 'done' %}<div class="mid">연속을 모두 채웠습니다</div>
       {% else %}<div class="mid">{{ nx.each.label }} {{ pr.val(nx.each.floor, p) }}</div>
-        <div class="cap"{% if nx.each.left %} data-each-left="{{ nx.each.left|int }}" style="color:var(--blue);font-weight:600"{% endif %}>{% if nx.each.left %}기준까지 {{ pr.val(nx.each.left, p) }} 남았습니다{% elif nx.each.window_state == 'open' %}진행 중{% else %}시작 전{% endif %}</div>{% endif %}</div>
+        <div class="cap{{ ' todo-next' if nx.each.left }}"{% if nx.each.left %} data-each-left="{{ nx.each.left|int }}"{% endif %}>{% if nx.each.left %}기준까지 {{ pr.val(nx.each.left, p) }} 남았습니다{% elif nx.each.window_state == 'open' %}진행 중{% else %}시작 전{% endif %}</div>{% endif %}</div>
     <div class="path {{ 'ok' if nx.sum.met }}" data-next-sum="{{ 'met' if nx.sum.met else 'open' }}"><div class="k">합산까지</div>
       {% if nx.sum.met %}<div class="mid">합산 {{ pr.val(nx.sum.target, p) }}을 채웠습니다</div>
       {% elif nx.sum.left is none %}<div class="mid soft">합산 {{ pr.val(nx.sum.target, p) }}</div>
       {% else %}<div class="mid">{{ pr.val(nx.sum.left, p) }} 남았습니다</div><div class="cap" data-next-sum-left="{{ nx.sum.left|int }}">합산 {{ pr.val(nx.sum.target, p) }} 기준 · 지금 {{ pr.val(nx.sum.value, p) }}</div>{% endif %}</div>
   </div>{% endif %}
-  <div class="pcard" style="margin-top:12px">
-    <div>{% if r.broken %}<div class="k">무효</div><div class="mid" style="color:var(--red)">조건 1 미달</div><div class="cap">두 조건을 모두 채워야 하는데 끝난 창을 놓쳤습니다</div>
-      {% elif r.tier %}<div class="k">지금 구간</div><div class="big">{{ r.reward }}</div>
-      {% else %}<div class="k">지금 구간</div><div class="mid" style="color:var(--faint)">아직 없음</div>{% endif %}
-      {% if r.next %}<div class="cap" style="color:var(--blue);font-weight:600">{{ {'each': ('조건 1-1' if p.has_alt else '조건 1') ~ ', 이번 창에서', 'alt': '조건 1-2, 이번 창에서'}.get(r.next.path, '조건 2, 합산에서') }} {{ pr.val(r.next.gap, p) }} 더 하면 {{ r.next.reward }}</div>{% endif %}</div>
-  </div>
 
   {% elif p.combine_rule == 'all' %}
   {{ pr.phase_table(p, p.phase_rows, none) }}
   <div class="pcard" style="margin-top:20px">
-    <div>{% if r.broken %}<div class="k">무효</div><div class="mid" style="color:var(--red)">앞 구간 미달</div><div class="cap">끝난 구간을 채우지 못해 이 시상은 받을 수 없습니다</div>
+    <div>{% if r.broken %}<div class="k">무효</div><div class="mid bad-t">앞 구간 미달</div><div class="cap">끝난 구간을 채우지 못해 이 시상은 받을 수 없습니다</div>
       {% elif r.tier %}<div class="k">지금 구간</div><div class="big">{{ r.reward }}</div><div class="cap">구간마다 달성해야 하고 낮은 쪽 구간이 적용됩니다</div>
-      {% else %}<div class="k">지금 구간</div><div class="mid" style="color:var(--faint)">아직 없음</div><div class="cap">구간마다 달성해야 합니다</div>{% endif %}
-      {% if r.next %}<div class="cap" style="color:var(--blue);font-weight:600">이번 구간에서 {{ pr.val(r.next.gap, p) }} 더 하면 {{ r.next.reward }}</div>
+      {% else %}<div class="k">지금 구간</div><div class="mid soft">아직 없음</div><div class="cap">구간마다 달성해야 합니다</div>{% endif %}
+      {% if r.next %}<div class="cap todo-next">이번 구간에서 {{ pr.val(r.next.gap, p) }} 더 하면 {{ r.next.reward }}</div>
       {% elif r.capped %}<div class="cap" style="font-weight:600">앞 구간에서 정해져 더 올라가지 않습니다</div>{% endif %}</div>
     <div class="ladder">{% for t in p.tiers|reverse %}<div class="rung {{ 'hit' if r.tier and t.tier_no <= r.tier.tier_no }} {{ 'next' if r.next and r.next.tier_no == t.tier_no }}">
       <span>{{ pr.val(t.min_value, p) }} 이상</span><b>{{ pm.reward_text(t) }}</b></div>{% endfor %}</div>
@@ -96,12 +96,12 @@
 
   {% else %}
   <div class="pcard">
-    <div class="ringbox">{{ ui.ring(r.pct or 0, '최고 구간 대비', color=('var(--fill-green)' if r.tier else 'var(--blue)')) }}
+    <div class="ringbox">{{ ui.ring(r.pct or 0, '최고 구간 대비', color=('var(--ok)' if r.tier else 'var(--accent)')) }}
       <div><div class="k">{{ '달성한 구간' if r.tier else '지금 실적' }}</div>
         {% if r.tier %}<div class="mid">{{ r.reward }}</div>{% else %}<div class="mid">{{ pr.val(r.value, p) }}</div>{% endif %}
         {% if r.tier %}<div class="cap">{{ p.metric_ko }} {{ pr.val(r.value, p) }}</div>{% endif %}
-        {% if r.next %}<div class="cap" style="color:var(--blue);font-weight:600">{{ pr.val(r.next.gap, p) }} 더 하면 {{ r.next.reward }}</div>
-        {% elif r.tier and r.tier.tier_no == p.tiers[-1].tier_no %}<div class="cap" style="color:var(--green);font-weight:600">최고 구간을 달성했습니다</div>{% endif %}</div></div>
+        {% if r.next %}<div class="cap todo-next">{{ pr.val(r.next.gap, p) }} 더 하면 {{ r.next.reward }}</div>
+        {% elif r.tier and r.tier.tier_no == p.tiers[-1].tier_no %}<div class="cap ok-t" style="font-weight:700">최고 구간을 달성했습니다</div>{% endif %}</div></div>
     <div class="ladder">{% for t in p.tiers|reverse %}<div class="rung {{ 'hit' if r.tier and t.tier_no <= r.tier.tier_no }} {{ 'next' if r.next and r.next.tier_no == t.tier_no }}">
       <span>{{ pr.val(t.min_value, p) }} 이상</span><b>{{ pm.reward_text(t) }}</b></div>{% endfor %}</div>
   </div>

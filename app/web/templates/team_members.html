@@ -6,7 +6,7 @@
 {% set left = rows|selectattr('left')|list|length %}
 <p class="lede">{{ rows|length }}명 가운데 {{ active }}명이 이번 달 가동했습니다.{% if left %} 이번 달 퇴사한 {{ left }}명의 퇴사 전 실적도 함께 셉니다.{% endif %} 수수료와 시상 금액은 보이지 않습니다.</p>
 <div class="grid g2" style="margin-top:32px">
-  <div class="card"><div class="ringbox">{{ ui.ring(active / rows|length * 100 if rows else 0, '가동률', color='var(--fill-green)') }}
+  <div class="card"><div class="ringbox">{{ ui.ring(active / rows|length * 100 if rows else 0, '가동률', color='var(--ok)') }}
     <div><div class="k">가동률</div><div class="mid">{{ active }}<span class="unit">/ {{ rows|length }}명</span></div></div></div></div>
   <div class="card"><div class="k">미가동</div><div class="big">{{ rows|length - active }}<span class="unit">명</span></div><div class="cap">이번 달 순건수가 없는 팀원</div></div>
 </div>

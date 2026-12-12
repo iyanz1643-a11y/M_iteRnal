@@ -16,7 +16,7 @@
   <label class="f">순위를 매기는 것<select name="metric">{% for k, v in oa.METRIC_KO.items() %}<option value="{{ k }}" {{ 'selected' if k == form.metric }}>{{ v }}</option>{% endfor %}</select></label>
   <label class="f">업권<select name="sector"><option value="">전 업권</option><option value="life" {{ 'selected' if form.sector == 'life' }}>생명보험</option><option value="nonlife" {{ 'selected' if form.sector == 'nonlife' }}>손해보험</option></select></label>
 </div>
-<div class="k" style="margin:16px 0 8px;font-size:13px">대상 구분. 고르지 않으면 전 구분</div>
+<div class="k" style="margin:16px 0 8px">대상 구분. 고르지 않으면 전 구분</div>
 <div class="checks">{% for c in cats %}<label><input type="checkbox" name="categories" value="{{ c.code }}" {{ 'checked' if c.code in form.category_list }}>{{ c.name }}</label>{% endfor %}</div>
 <div class="frow" style="margin-top:16px">
   <label class="f">선발 인원<input type="number" name="top_n" min="1" max="50" value="{{ form.top_n }}" required></label>
@@ -28,7 +28,7 @@
   <div class="frow">{% for i in range(1, 6) %}<label class="f">{{ i }}위<input class="sm" type="text" name="reward_{{ i }}" value="{{ form.rewards.get(i, '') }}" placeholder="예: 상품권 30만 원"></label>{% endfor %}</div>
   <label class="f" style="margin-top:12px">메모<textarea name="note" placeholder="선발 기준의 보충 설명">{{ form.note or '' }}</textarea></label></section>
 <div class="actions"><button class="primary" type="submit">{{ '고친 내용 저장' if form.division_id else '부문 만들기' }}</button>
-  <a href="/promo/org-awards" style="display:inline-grid;place-items:center;height:52px;border-radius:999px;background:var(--card);color:var(--ink);font-weight:600;padding:0 28px">그만두기</a></div>
+  <a href="/promo/org-awards" style="display:inline-grid;place-items:center;height:52px;border-radius:999px;background:var(--surface);color:var(--ink);font-weight:600;padding:0 28px">그만두기</a></div>
 </form>
 {% endif %}
 
@@ -51,7 +51,7 @@
   {% if d.podium %}<div class="podium">{% for r in d.podium %}<div class="pod {{ 'first' if r.rank == 1 }}"><div class="rk">{{ r.rank }}위</div><div class="nm">{{ r.name }}</div>
     <div class="vl">{{ val(r.value, d) }}</div>{% if r.reward %}<div class="rw">{{ r.reward }}</div>{% endif %}</div>{% endfor %}</div>
   {% else %}<div class="cap" style="margin-top:16px">아직 순위에 든 사람이 없습니다</div>{% endif %}
-  {% if d.me %}<p class="cap" style="font-weight:600;color:var(--blue)">내 순위 {{ d.me.rank }}위 · {{ val(d.me.value, d) }}{% if d.me.rank > d.top_n and d.rows %}{% set cut = (d.rows|selectattr('winner')|list)[-1] %} · 수상권까지 {{ val(cut.value - d.me.value, d) }}{% endif %}</p>
+  {% if d.me %}<p class="cap" style="font-weight:600;color:var(--accent)">내 순위 {{ d.me.rank }}위 · {{ val(d.me.value, d) }}{% if d.me.rank > d.top_n and d.rows %}{% set cut = (d.rows|selectattr('winner')|list)[-1] %} · 수상권까지 {{ val(cut.value - d.me.value, d) }}{% endif %}</p>
   {% elif ctx.agent_id and d.total and ctx.role == 'agent' %}<p class="cap">이번 달 이 부문에 잡힌 내 실적이 없습니다</p>{% endif %}
   {% if d.rows %}<div style="overflow-x:auto;margin-top:8px"><table>
     <tr><th>순위</th><th>성명</th><th class="hide-sm">소속</th><th class="num">{{ d.metric_ko }}</th><th>시상</th></tr>

@@ -24,7 +24,7 @@
   <div class="track-ends"><span>{{ r.total }}위</span><span>1위</span></div>
   <div class="cap">{{ METRICS[metric] }} {{ pf.val(r.me.value, r.unit) }}{{ r.unit }}</div></div>
 {% elif ctx.role == 'agent' %}
-<div class="card" style="margin-top:24px"><div class="k">내 순위</div><div class="mid" style="color:var(--faint)">순위 밖</div><div class="cap">이 조직의 순위 대상이 아닙니다</div></div>
+<div class="card" style="margin-top:24px"><div class="k">내 순위</div><div class="mid" style="color:var(--mute)">순위 밖</div><div class="cap">이 조직의 순위 대상이 아닙니다</div></div>
 {% endif %}
 
 {% set podium = r.rows|selectattr('rank', 'le', 3)|list %}

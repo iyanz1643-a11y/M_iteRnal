@@ -28,7 +28,7 @@
 {% endif %}
 
 {% if ask == 'close' %}
-<div class="card confirm-box" id="confirm" style="margin-top:16px"><div class="k" style="color:var(--red)">월 마감 · 되돌리기 어렵습니다</div>
+<div class="card confirm-box" id="confirm" style="margin-top:16px"><div class="k" style="color:var(--bad)">월 마감 · 되돌리기 어렵습니다</div>
   <div class="confirm-title">{{ ym|ymko }}을 마감할까요</div>
   <ul class="notes"><li>마감하면 이 달의 차이 처리, 정산서와 유지율 넣기, 대사 다시 돌리기가 막힙니다.</li>
     <li>마감 뒤 수수료와 시상 지급 자료를 이 달 기준으로 씁니다. 해제는 메인 관리자가 사유를 적고 할 수 있지만 그사이 나간 자료는 되돌리지 못합니다.</li>
@@ -39,7 +39,7 @@
     <div class="confirm-acts"><button class="danger" type="submit">확인하고 마감합니다</button><a class="pill quiet" href="{{ path }}?ym={{ ym }}">그만두기</a></div>
   </form></div>
 {% elif ask == 'reopen' %}
-<div class="card confirm-box" id="confirm" style="margin-top:16px"><div class="k" style="color:var(--red)">마감 해제</div>
+<div class="card confirm-box" id="confirm" style="margin-top:16px"><div class="k" style="color:var(--bad)">마감 해제</div>
   <div class="confirm-title">{{ ym|ymko }}의 마감을 해제할까요</div>
   <p class="cap" style="margin:0">해제하면 차이 처리와 자료 넣기가 다시 열립니다. 사유는 변경 기록에 남고 지우지 않습니다.</p>
   <form class="wide" method="post" action="{{ path }}" style="margin-top:14px"><input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">

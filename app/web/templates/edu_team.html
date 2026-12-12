@@ -7,7 +7,7 @@
 {% if error %}<div class="alert bad" role="alert" style="margin-top:24px">{{ error }}</div>{% endif %}
 
 <div class="grid g2" style="margin-top:32px">
-  <div class="card"><div class="ringbox">{{ ui.ring((t.rate or 0) * 100, '필수 과정 수료율', color='var(--fill-green)') }}
+  <div class="card"><div class="ringbox">{{ ui.ring((t.rate or 0) * 100, '필수 과정 수료율', color='var(--ok)') }}
     <div><div class="k">필수 과정 수료율</div><div class="mid">{{ t.done }}<span class="unit">/ {{ t.targets }}건</span></div>
     <div class="cap">사람과 과정의 짝으로 셉니다{% if t.left_excluded %} · 퇴사 {{ t.left_excluded }}명 제외{% endif %}</div></div></div></div>
   <div class="grid g3 keep">

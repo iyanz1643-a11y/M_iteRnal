@@ -11,7 +11,7 @@
 <p class="lede">위촉한 지 {{ days }}일 안의 설계사 {{ n }}명입니다. 필수 교육, 첫 계약, 첫 가동을 차례로 봅니다. 금액은 보이지 않습니다.</p>
 
 <div class="grid g2" style="margin-top:32px">
-  <div class="card"><div class="ringbox">{{ ui.ring(all3 / n * 100 if n else 0, '세 가지를 모두 마친 신인', color='var(--fill-green)') }}
+  <div class="card"><div class="ringbox">{{ ui.ring(all3 / n * 100 if n else 0, '세 가지를 모두 마친 신인', color='var(--ok)') }}
     <div><div class="k">세 가지 모두 마침</div><div class="mid">{{ all3 }}<span class="unit">/ {{ n }}명</span></div>
       <div class="cap">필수 교육, 첫 계약, 첫 가동</div></div></div></div>
   <div class="card"><div class="k">아직 남은 신인</div><div class="big">{{ n - all3 }}<span class="unit">명</span></div><div class="cap">덜 마친 사람과 위촉이 오래된 사람이 위에 옵니다</div></div>

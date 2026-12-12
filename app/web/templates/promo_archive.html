@@ -29,7 +29,7 @@
   <div class="cap" style="margin:0 0 10px"><span class="chip {{ 'good' if res.settlement == 'confirmed' else 'warn' }}">{{ res.settlement_ko }}</span>{% if res.settlement == 'confirmed' %} {{ res.confirmed_at|when }} 확정{% endif %}{% if res.revoked %} <span class="chip warn" data-revoked="1">무름</span> 확정을 무른 뒤 다시 계산한 값입니다{% endif %}</div>
   {% if not x %}<div class="cap">이 프로모션의 달성 대상이 아닙니다. 재직 중인 설계사만 셉니다.</div>
   {% else %}
-  <div class="grid g3 keep">
+  <div class="grid g3">
     <div><div class="k">{{ p.metric_ko }}</div><div class="mid">{{ pr.val(x.value, p) }}</div><div class="cap">{% if x.rank %}전체 {{ x.rank }}위{% else %}순위 없음{% endif %}</div></div>
     <div><div class="k">구간</div><div class="mid">{% if x.tier_no %}{{ x.tier_no }}<span class="unit">구간</span>{% else %}-{% endif %}</div></div>
     <div><div class="k">{% if res.in_kind %}보상{% else %}{{ '확정 시상' if x.settlement == 'confirmed' else '예상 시상' }}{% endif %}</div><div class="mid">{% if x.amount is not none %}{{ x.amount|won }}<span class="unit">원</span>{% elif x.reward %}<span class="arc-word">{{ x.reward }}</span>{% else %}-{% endif %}</div></div>
@@ -57,7 +57,7 @@
   <div class="card"><div class="k"><span class="dot"></span>달성</div><div class="mid">{{ tot_a }}<span class="unit">건</span></div><div class="cap">사람과 프로모션의 짝</div></div>
   <div class="card"><div class="k"><span class="dot off"></span>미달성</div><div class="mid">{{ tot_n - tot_a }}<span class="unit">건</span></div><div class="cap">재직 중인 대상만</div></div>
   {% set mix = (SETTLE_KO.confirmed ~ ' ' ~ n_done ~ '건' if n_done else '') ~ (' · ' if n_done and n_open else '') ~ (SETTLE_KO.estimate ~ ' ' ~ n_open ~ '건' if n_open else '') %}
-  {% if show_amount %}<div class="card"><div class="k">{{ '확정 시상 합계' if not n_open else '예상 시상 합계' }}</div><div class="mid">{{ (results|sum(attribute='summary.amount'))|won }}<span class="unit">원</span></div><div class="cap">{{ mix }}</div></div>
+  {% if show_amount %}<div class="card wide-sm"><div class="k">{{ '확정 시상 합계' if not n_open else '예상 시상 합계' }}</div><div class="mid">{{ (results|sum(attribute='summary.amount'))|won }}<span class="unit">원</span></div><div class="cap">{{ mix }}</div></div>
   {% else %}<div class="card"><div class="k">달성률</div><div class="mid">{{ ((tot_a / tot_n * 100) if tot_n else 0)|round|int }}<span class="unit">%</span></div><div class="cap">{{ mix }}</div></div>{% endif %}
 </div>
 <h2 class="sec">프로모션별 결과</h2>
@@ -78,7 +78,7 @@
     <span class="cap" style="margin:0">확정하기 전에 경고와 확인 단계를 거칩니다</span></div>{% endif %}
 </div>
 {% if ask %}
-<div class="card confirm-box" id="confirm" style="margin-top:16px"><div class="k" style="color:var(--red)">{{ '다시 확정' if ask.revoked else '결과 확정' }} · 쉽게 되돌릴 수 없습니다</div>
+<div class="card confirm-box" id="confirm" style="margin-top:16px"><div class="k" style="color:var(--bad)">{{ '다시 확정' if ask.revoked else '결과 확정' }} · 쉽게 되돌릴 수 없습니다</div>
   <div class="confirm-title">{{ ask.promo.name }}의 결과 {{ ask.summary.n }}명을 확정할까요</div>
   <p class="cap" style="margin:0">{{ confirm_warn }} 확정하는 때의 재직자 모두가 대상이며, 이 화면의 범위보다 넓을 수 있습니다.</p>
   <form method="post" action="/promo/archive"><input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
@@ -89,7 +89,7 @@
   </form></div>
 {% endif %}
 {% if ask_revoke %}
-<div class="card confirm-box" id="revoke" style="margin-top:16px"><div class="k" style="color:var(--red)">확정 무르기 · 메인 관리자만</div>
+<div class="card confirm-box" id="revoke" style="margin-top:16px"><div class="k" style="color:var(--bad)">확정 무르기 · 메인 관리자만</div>
   <div class="confirm-title">{{ ask_revoke.promo.name }}의 확정을 무를까요</div>
   <p class="cap" style="margin:0">{{ revoke_warn }} {{ revoke_assumption }}</p>
   <form method="post" action="/promo/archive"><input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
@@ -154,12 +154,12 @@
   <div class="card"><div class="k"><span class="dot"></span>지급</div><div class="mid">{{ i13.summary.pay }}<span class="unit">명</span></div></div>
   <div class="card"><div class="k"><span class="dot bad"></span>환수</div><div class="mid">{{ i13.summary.clawback }}<span class="unit">명</span></div></div>
   <div class="card"><div class="k"><span class="dot warn"></span>판정 전</div><div class="mid">{{ i13.summary.pending }}<span class="unit">명</span></div></div>
-  {% if i13.money %}<div class="card"><div class="k">환수 금액</div><div class="mid">{{ i13.summary.clawback_amount|won }}<span class="unit">원</span></div><div class="cap">남기지 않은 줄은 예상입니다</div></div>{% endif %}
+  {% if i13.money %}<div class="card wide-sm"><div class="k">환수 금액</div><div class="mid">{{ i13.summary.clawback_amount|won }}<span class="unit">원</span></div><div class="cap">남기지 않은 줄은 예상입니다</div></div>{% endif %}
 </div>
 {% if is_main and i13.ready and not ask13 %}<div class="confirm-acts" style="margin-top:14px"><a class="pill" href="{{ base }}&inst13={{ p.promo_id }}#inst13-confirm">13회차 판정 남기기</a>
   <span class="cap" style="margin:0">지급과 환수가 정해진 {{ i13.ready }}명. 경고와 확인 단계를 거칩니다</span></div>{% endif %}
 {% if ask13 %}
-<div class="card confirm-box" id="inst13-confirm" style="margin-top:16px"><div class="k" style="color:var(--red)">13회차 판정 남기기 · 남긴 판정은 바뀌지 않습니다</div>
+<div class="card confirm-box" id="inst13-confirm" style="margin-top:16px"><div class="k" style="color:var(--bad)">13회차 판정 남기기 · 남긴 판정은 바뀌지 않습니다</div>
   <div class="confirm-title">지급과 환수가 정해진 {{ i13.ready }}명의 판정을 남길까요</div>
   <p class="cap" style="margin:0">남긴 사람의 판정과 금액은 그 뒤에 계약이 바뀌어도 다시 계산하지 않습니다. 판정 전인 {{ i13.summary.pending }}명은 남기지 않고 다음에 다시 남깁니다. 지급과 환수는 보험사 정산을 따릅니다.</p>
   <form method="post" action="/promo/archive"><input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">

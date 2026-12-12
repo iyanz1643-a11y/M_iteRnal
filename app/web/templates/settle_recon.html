@@ -22,7 +22,7 @@
   <div class="sm-sub"><span>자체 계산 {% if r.calc %}{{ r.calc.net|won }}원 예상{% else %}요율표 없음{% endif %}</span></div></td>
 <td class="num">{% if r.statement %}{{ r.statement.net|won }}{% else %}<span class="chip warn">정산서 없음</span>{% endif %}</td>
 <td class="num hide-sm">{% if r.calc %}{{ r.calc.net|won }}{% else %}<span class="cap">요율표 없음</span>{% endif %}</td>
-<td class="num">{{ r.diff_count }}건{% if r.open_count %}<div class="cap" style="margin:2px 0 0;color:var(--red)">미처리 {{ r.open_count }}</div>{% endif %}</td>
+<td class="num">{{ r.diff_count }}건{% if r.open_count %}<div class="cap" style="margin:2px 0 0;color:var(--bad)">미처리 {{ r.open_count }}</div>{% endif %}</td>
 <td class="hide-sm hide-md">{{ r.loaded_at|when if r.loaded_at else '-' }}</td></tr>{% endfor %}
 <tr class="total"><td class="strong">합계</td><td class="num strong">{{ s.total.net|won }}</td><td class="num hide-sm">{{ s.calc_total.net|won }}</td>
 <td class="num">{{ d.counts.values()|sum }}건</td><td class="hide-sm hide-md"></td></tr>

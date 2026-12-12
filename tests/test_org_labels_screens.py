@@ -215,8 +215,18 @@ def test_ranking_and_settings_start_at_start_org(env):
     assert s.context["org_text"] == "이터널총괄본부"
 
 
-def test_progress_org_top_button_goes_to_start(env):
+def test_progress_org_top_button_goes_to_start(env, monkeypatch):
+    from datetime import date
+
     from app.engine import promotion as pm
+    from app.web.routes import promo as promo_routes
+
+    class Day(date):                                  # 11월 프로모션이 진행 중인 날로 붙든다. 달이 지나면 지금 보기 목록에서 빠져 다른 프로모션이 열린다
+        @classmethod
+        def today(cls):
+            return cls(2026, 11, 17)
+    monkeypatch.setattr(promo_routes, "date", Day)
+    monkeypatch.setattr(pm, "date", Day)
     con = db.connect(env["ruled"])
     pid = pm.create(con, period_ym="202611", name="시험 프로모션", kind="travel", windows=[("11월", "2026-11-01", "2026-11-30")],
                     tiers=[(100_000, "travel", None, "여행")], by="t", publish=True)

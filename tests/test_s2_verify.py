@@ -144,7 +144,7 @@ def test_org_total_same_on_home_period_category_compare_and_team(env):
     boss, admin = login(env, mgr["code"]), login(env, "admin")
     premium, net = {}, {}
     home = boss.get("/").text
-    m = re.search(r'<div class="k">인정보험료</div><div class="big">([\d,\-]+)<span class="unit">원</span></div><div class="cap">순건수 ([\d.]+)건', home)
+    m = re.search(r'data-home="team">.*?data-col="premium">([\d,\-]+)원</div>.*?data-col="net">([\d.]+)<small>건', home, re.S)     # 홈의 업적 카드는 큰 숫자 셋이다(D-117). 정확한 값은 큰 숫자 아래에 있다
     assert m, "홈의 조직 인정보험료 카드"
     premium["홈"], net["홈"] = num(m.group(1)), num(m.group(2))
     period = boss.get("/perf/period").text
@@ -449,14 +449,14 @@ def test_d42_leaver_rules_on_s2_screens(env):
         """SELECT s.converted_premium FROM agent_performance_summary s JOIN calc_run r ON r.run_id=s.run_id AND r.status='done' AND r.period_ym=?
            WHERE s.agent_id=? AND s.period_type='month' AND s.period_key=?""", (ym, a, ym)).fetchone() or [0])[0])
     boss = login(env, mgr["code"])
-    before = text(boss.get("/perf/org-compare?level=branch").text)
+    before = boss.get("/perf/org-compare?level=branch").text
     day = f"{ym[:4]}-{ym[4:]}-15"
     con.execute("UPDATE agent SET status='terminated', termination_date=? WHERE agent_id=?", (day, leaver))
     con.execute("UPDATE agent_org_history SET effective_to=? WHERE agent_id=? AND effective_to IS NULL", (ym, leaver))
     con.commit()
     after = boss.get("/perf/org-compare?level=branch").text
-    tot = lambda t: re.search(r"인정보험료 합계 확정 ([\d,]+) 원", t).group(1)
-    assert tot(before) == tot(text(after)), "조직 비교 합계"
+    tot = lambda h: col(h[h.index("인정보험료 합계"):], "premium")              # 큰 숫자 아래의 정확한 합계(D-117)
+    assert tot(before) is not None and tot(before) == tot(after), "조직 비교 합계"
     assert "퇴사 1명" in after
     team = boss.get("/team/members").text
     name = con.execute("SELECT name FROM agent WHERE agent_id=?", (leaver,)).fetchone()[0]

@@ -43,6 +43,17 @@ from app.engine import promotion as pm
 from app.web import audit_view, auth, org_labels, promo_extra
 from app.web.routes import promo as routes_promo
 
+
+@pytest.fixture
+def pinned_today(monkeypatch):
+    """샘플 계약은 2026-11-16 까지다. 10월 창이 끝나고 11월 창이 진행 중인 날로 화면과 엔진의 오늘을 붙들어 둔다. 12월 창이 시작 전인 것을 보는 시험이 쓴다."""
+    class Day(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 11, 17)
+    monkeypatch.setattr(routes_promo, "date", Day)
+    monkeypatch.setattr(pm, "date", Day)
+
 PW = "screen-pass-1234"
 TOKEN = re.compile(r'name="csrf_token" value="([^"]+)"')
 ETERNAL = "hq:직할본부 > branch:이터널"
@@ -878,7 +889,7 @@ def test_boom_up_is_chain_or_sum_and_sample_mixes_the_cases(env):
     con.close()
 
 
-def test_boom_up_org_table_reads_as_chain(env):
+def test_boom_up_org_table_reads_as_chain(env, pinned_today):
     """조직별 표: 10월 달성 n명 | 11월 대상 n명(10월 달성자) 달성 n명(진행 중) | 12월 시작 전 | 합산 40만 달성 n명 | 최종 달성 n명.
     칸 머리에 달 기준이 있고 합산 칸 위에 '연속이 끊기면 합산 40만으로 갑니다' 가 있다. 대상자와 달성 숫자는 모두 눌러 명단이 열리고 인원이 같다.
     11월 대상자 명단은 10월 달성자와 같은 사람이다."""
@@ -914,7 +925,7 @@ def test_boom_up_org_table_reads_as_chain(env):
     con.close()
 
 
-def test_my_view_boom_up_chain_text_and_next_steps(env):
+def test_my_view_boom_up_chain_text_and_next_steps(env, pinned_today):
     """내 달성 현황의 BOOM-UP 안내. 창 이름과 합산 기준으로 만든 글이고 숫자를 글에 박지 않는다. 합산까지 남은 금액과 연속의 다음 기준이 함께 있다.
     연속이 끊긴 사람에게는 창별 남은 금액이 없고 합산 남은 금액만 있다."""
     con = db.connect(env["db"])

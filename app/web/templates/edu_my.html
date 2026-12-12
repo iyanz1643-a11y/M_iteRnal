@@ -8,7 +8,7 @@
 <p class="lede">{% if me.required_total %}필수 과정 {{ me.required_total }}개 가운데 {{ me.required_done }}개를 마쳤습니다.{% if me.soon %} 기한이 {{ soon_days }} 안에 오는 과정이 {{ me.soon }}개 있습니다.{% endif %}{% else %}지금 들어야 하는 필수 과정이 없습니다.{% endif %}</p>
 
 <div class="grid g2" style="margin-top:32px">
-  <div class="card"><div class="ringbox">{{ ui.ring((me.rate or 0) * 100, '필수 과정 수료율', color='var(--fill-green)') }}
+  <div class="card"><div class="ringbox">{{ ui.ring((me.rate or 0) * 100, '필수 과정 수료율', color='var(--ok)') }}
     <div><div class="k">필수 과정 수료</div><div class="mid">{{ me.required_done }}<span class="unit">/ {{ me.required_total }}개</span></div>
     <div class="cap">수료자 명부와 관리자 확인으로 반영합니다</div></div></div></div>
   <div class="grid g2 keep-2">

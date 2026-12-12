@@ -18,7 +18,7 @@
 {% set podium = rank.rows|selectattr('rank', 'le', 3)|list %}
 {% if podium %}<div class="podium">{% for x in podium[:3] %}<div class="pod {{ 'first' if x.rank == 1 }}"><div class="rk">{{ x.rank }}위</div><div class="nm">{{ x.name }}</div>
   <div class="vl">{{ pf.val(x.value, unit) }}{{ unit }}</div></div>{% endfor %}</div>{% endif %}
-{% if rank.me %}<p class="cap" style="font-weight:600;color:var(--blue)">내 순위 {{ rank.me.rank }}위 / {{ rank.total }}명 · {{ pf.val(rank.me.value, unit) }}{{ unit }}</p>{% endif %}
+{% if rank.me %}<p class="cap" style="font-weight:600;color:var(--accent)">내 순위 {{ rank.me.rank }}위 / {{ rank.total }}명 · {{ pf.val(rank.me.value, unit) }}{{ unit }}</p>{% endif %}
 <div class="card tablecard" style="margin-top:8px"><table>
 <tr><th>순위</th><th>성명</th><th class="hide-sm">소속</th><th class="num">{{ METRICS[metric] }}</th></tr>
 {% for x in rank.rows %}<tr class="{{ 'me' if x.agent_id == ctx.agent_id }}"><td class="strong">{{ x.rank }}</td><td class="strong">{{ x.name }}<div class="sm-sub"><span>{{ x.org or '-' }}</span></div></td>

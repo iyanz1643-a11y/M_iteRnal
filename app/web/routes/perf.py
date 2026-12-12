@@ -119,6 +119,38 @@ def filters(pt, sector, ym, org=None, **extra) -> dict:
     return out
 
 
+def child_orgs(con, ctx, sel, ym, pt, sector) -> dict | None:
+    """기간별 업적의 '아래 조직' 줄 카드. 고른 조직(고르지 않았으면 시작 조직이나 범위의 맨 위 조직)의 바로 아래 조직마다 한 줄이다.
+    값은 조직 비교와 같은 rs.org_compare() 이고 여기서 세지 않는다. 줄을 누르면 그 조직을 고른 화면(org=)으로 간다.
+    범위 안 조직만 싣는다. 범위가 본인이거나 바로 아래 조직이 없으면 None 이다."""
+    if ctx["scope"] == "self":
+        return None
+    units = {u["org_id"]: u for u in scope_orgs(con, ctx)}
+    hidden = org_labels.hidden_ids(con)
+    parent = sel["org_id"] if sel else None
+    if parent is None:
+        start = org_labels.start_org_id(con)
+        tops = [u for u in units.values() if u["org_id"] not in hidden]
+        top_depth = min((u["depth"] for u in tops), default=None)
+        tops = [u for u in tops if u["depth"] == top_depth]
+        parent = start if start in units else (tops[0]["org_id"] if len(tops) == 1 else None)
+    if parent is None or parent not in units:
+        return None
+    kids = {r["org_id"]: r["level"] for r in con.execute("SELECT org_id, level FROM org_unit WHERE parent_id=? AND active=1", (parent,))
+            if r["org_id"] in units and r["org_id"] not in hidden}
+    if not kids:
+        return None
+    rows = []
+    for lv in sorted(set(kids.values()), key=levels.depth):
+        c = rs.org_compare(con, ym, org_ids=set(units), level=lv, parent_id=parent, period_type=pt, sector=sector or None)
+        rows += [r for r in c["rows"] if r["org_id"] in kids]
+    rows.sort(key=lambda r: (-(r["converted_premium"] or 0), r["path_key"] or r["name"]))
+    for r in rows:
+        r["title"], r["level_ko"] = org_labels.title(r), org_labels.level_name(r)
+    return {"parent": org_labels.title(units[parent]), "level_ko": rows[0]["level_ko"] if rows else "", "rows": rows,
+            "top": max((r["converted_premium"] or 0 for r in rows), default=0)}
+
+
 # ---------------------------------------------------------------- 기간별 업적
 @router.get("/perf/period", response_class=HTMLResponse)
 def perf_period(request: Request, pt: str = "month", sector: str = "", ym: str | None = None, org: int | None = None,
@@ -129,6 +161,7 @@ def perf_period(request: Request, pt: str = "month", sector: str = "", ym: str |
     s = rs.period_summary(con, ids, pt, ym, sector=sector or None)
     label_months(s["months"])
     return page(request, ctx, "perf_period.html", s=s, sel=sel, orgs=org_choices(con, ctx, sel), yms=yms, ym=ym, pt=pt, sector=sector,
+                kids=child_orgs(con, ctx, sel, ym, pt, sector),
                 SECTORS=SECTORS, PERIODS=rs.PERIOD_KO, fresh=fresh(con, ym), f=filters(pt, sector, ym, org))
 
 
@@ -192,9 +225,11 @@ def perf_org_compare(request: Request, pt: str = "month", sector: str = "", leve
         level = next((lv for lv in lv_opts if count[lv] >= 2), lv_opts[0] if lv_opts else None)
     c = rs.org_compare(con, ym, org_ids=org_ids, level=level, parent_id=parent, period_type=pt, sector=sector or None) if level else None
     names = org_labels.level_names(con, levels.codes())
+    has_kids = {r["parent_id"] for r in con.execute("SELECT DISTINCT parent_id FROM org_unit WHERE active=1 AND parent_id IS NOT NULL")}
     for r in (c or {}).get("rows", []):
         r["rate_label"] = f"가동 {r['active']} / {r['headcount']}명"
         r["name"] = org_labels.shown(con, r)                     # 같은 이름의 지점이 여러 본부 아래에 있어 본부 이름을 앞에 붙인다
+        r["has_kids"] = r["org_id"] in has_kids                  # 줄을 누르면 아래 조직끼리의 비교로, 맨 아래 조직이면 그 조직의 기간별 업적으로 간다
     parents = org_labels.choose(con, [u for u in units if level and u["depth"] < levels.depth(level)],
                                 keep={parent} if parent is not None else ())
     return page(request, ctx, "perf_org_compare.html", c=c, level=level, level_ko=names.get(level, ""), lv_opts=lv_opts, LEVEL_NAMES=names,

@@ -24,7 +24,7 @@ from app import db
 from app.engine import org_award as oa
 from app.engine import promotion as pm
 from app.web import auth, awards, org_labels, org_values, promo_extra
-from app.web.deps import _cards, _in, _period_text, _q, get_con, guard, page, promo_cards
+from app.web.deps import _cards, _in, _period_text, _q, get_con, guard, page, promo_cards, short_won
 
 router = APIRouter()
 # 구간 근접: 다음 구간까지 남은 양이 다음 구간 문턱의 이 비율 이내. 달성 현황과 알림함이 함께 쓴다.
@@ -477,11 +477,7 @@ def amount_text(v, p) -> str | None:
         return None
     if p["metric"] == "policy_count":
         return f"{v:g}건"
-    sign, v = ("-" if v < 0 else ""), abs(int(v))
-    if v < 10_000:
-        return f"{sign}{v:,}원"
-    man, frac = divmod(v // 1_000, 10)
-    return f"{sign}{man:,}.{frac}만원" if frac and man < 1_000 else f"{sign}{man:,}만원"
+    return short_won(v)                                                 # 줄이는 규칙은 app/web/deps.py 한 곳이다
 
 
 def metric_note(shape, ref, confirmed=False) -> str:
@@ -643,6 +639,21 @@ def final_status(sel, r) -> str:
     if r.get("status") == "not_target":
         return "not_target"
     return "met" if pm.is_achieved(sel, r) else ("miss" if r["status"] == "missed" else "open")
+
+
+KIND_KO = {"met": ("달성", "good"), "chain": ("진행 중", "blue"), "sum": ("합산 진행", "warn"), "none": ("실적 없음", ""),
+           "miss": ("미달성", "bad"), "not_target": ("대상 아님", "")}       # 상태 알약의 글과 색. 색의 뜻은 docs/12_디자인.md 3장
+
+
+def person_kind(shape, r, st) -> str:
+    """사람 줄의 상태 알약 열쇠. 최종 상태(final_status)가 진행 중인 사람만 셋으로 나눈다. 실적이 없으면 none, 연계(either)에서 연속이 끊겨
+    합산으로 가는 사람은 sum, 그 밖은 chain 이다. 엔진의 사람별 결과(value, paths.each.broken)를 읽기만 하고 판정을 바꾸지 않는다."""
+    if st != "open":
+        return st
+    if not r.get("value"):
+        return "none"
+    each = (r.get("paths") or {}).get("each") or {}
+    return "sum" if shape["combine_rule"] == "either" and each.get("broken") else "chain"
 
 
 def has_floors(data) -> bool:
@@ -827,8 +838,10 @@ def people_view(sel, data, people, f, href, shape=None) -> dict:
     for x in people:
         r = x["r"]
         st = final_status(sel, r)
+        kind = person_kind(shape, r, st)
         x.update(months=person_months(r, multi, floors), total=r["value"], sum_left=sum_left(target, r),
-                 status=st, status_ko=STATUS_LIST_KO[st], met=st == "met", href=None if x.get("gone") else f"{href}&person={x['agent_id']}")
+                 status=st, status_ko=STATUS_LIST_KO[st], met=st == "met", href=None if x.get("gone") else f"{href}&person={x['agent_id']}",
+                 kind=kind, kind_ko=KIND_KO[kind][0], kind_class=KIND_KO[kind][1])
     counts = {"all": len(people), "met": sum(1 for x in people if x["met"]), "miss": sum(1 for x in people if not x["met"])}
     shown = [x for x in people if f == "all" or (f == "met") == x["met"]]
     return {"f": f, "filters": PEOPLE_FILTER_KO, "counts": counts, "rows": [x for x in shown if x["total"] or x["met"]],
@@ -935,6 +948,8 @@ def _person_view(request, con, ctx, cards, head, sel, ref, org, starts, person):
                 crumbs=crumbs, months=months, sum_row=sum_row, alt=alt, each=each, each_ko=STATUS_LIST_KO.get(each),
                 has_alt=bool(pm._r(shape).get("alt_chains")), paired_text=PAIRED_TEXT.get(shape["combine_rule"]) if paired else None,
                 todo=todo, next_reward=next_reward, status=st, status_ko=STATUS_LIST_KO[st], amount=amount, show_amount=is_main,
+                kind=person_kind(shape, r, st), kind_ko=KIND_KO[person_kind(shape, r, st)][0], kind_class=KIND_KO[person_kind(shape, r, st)][1],
+                man=(lambda v: amount_text(v, shape)),
                 contracts=contract_rows(cc), contracts_n=cc["n"], contract_source=cc["source"], contract_note=cc["note"],
                 unnamed=r.get("unnamed") or 0, here=here, confirmed=confirmed, absent=absent, absent_note=NOT_IN_CONFIRM, window_note=no_windows,
                 org_q=("&org=" + quote(at["path_key"])) if at and at["org_id"] in ctx["org_ids"] else "",

@@ -18,7 +18,7 @@
 {# ---------------------------------------------------------------- 확인 단계 #}
 {% macro hidden_fields(action) %}<input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}"><input type="hidden" name="action" value="{{ action }}">{% endmacro %}
 {% if ask == 'open' %}
-<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--red)">회차 열기 · 메인 관리자</div>
+<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--bad)">회차 열기 · 메인 관리자</div>
   <div class="confirm-title">{{ round_key|pkey }} 회차를 열까요</div>
   <ul class="notes"><li>재직 설계사 전원을 {{ ym|ymko }} 기준으로 판정해 후보 줄을 남깁니다.</li>
     <li>판정에 쓴 기준의 판을 남깁니다. 나중에 기준이 바뀌어도 이 회차는 그 판으로 보입니다.</li>
@@ -28,7 +28,7 @@
     <div class="confirm-acts"><button class="danger" type="submit">확인하고 회차를 엽니다</button><a class="pill quiet" href="{{ path }}?view=rounds">그만두기</a></div>
   </form></div>
 {% elif ask in ('approve', 'reject') and target %}
-<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--red)">승격 {{ '승인' if ask == 'approve' else '반려' }} · 메인 관리자</div>
+<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--bad)">승격 {{ '승인' if ask == 'approve' else '반려' }} · 메인 관리자</div>
   <div class="confirm-title">{{ target.name }}님 {{ target.from_level.name }}에서 {{ target.to_level.name }}, {{ '승인할까요' if ask == 'approve' else '반려할까요' }}</div>
   <p class="cap" style="margin:0">{{ target.code }} · 기준 {{ target.n_met }}/{{ target.n_total }} 충족 · 이 판정에 쓴 기준: {{ CAREER_ISSUER }} {{ target.version_label or '판을 남기기 전' }}</p>
   <ul class="notes">{% if ask == 'approve' %}<li>승인하면 새 단계를 시작 달부터 단계 이력에 넣고 앞 단계를 그 앞 달로 닫습니다.</li>
@@ -41,7 +41,7 @@
     <div class="confirm-acts"><button class="danger" type="submit">확인하고 {{ '승인합니다' if ask == 'approve' else '반려합니다' }}</button><a class="pill quiet" href="{{ path }}?view=rounds&round={{ detail.round.round_id }}">그만두기</a></div>
   </form></div>
 {% elif ask == 'revoke' and target %}
-<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--red)">결정 무르기 · 메인 관리자</div>
+<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--bad)">결정 무르기 · 메인 관리자</div>
   <div class="confirm-title">{{ target.name }}님의 {{ DECISION_KO[target.decision][1] }}을 무를까요</div>
   <ul class="notes"><li>{% if target.decision == 'approved' %}새 단계 이력을 어느 달에도 걸리지 않게 닫고 앞 단계를 되돌립니다. 줄은 지우지 않습니다.{% else %}반려 결정을 무르면 같은 회차에서 다시 결정할 수 있습니다.{% endif %}</li>
     <li>무르기는 열린 결정이라 사유를 적고 무르게 둔 가정입니다.</li></ul>

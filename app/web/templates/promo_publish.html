@@ -16,7 +16,7 @@
 <td class="hide-sm">{{ st }}</td>
 <td class="acts">{% if ln.promo_id %}{% elif ln.direct %}
   <form method="post" action="/promo/publish"><input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}"><input type="hidden" name="action" value="publish_line"><input type="hidden" name="line_id" value="{{ ln.line_id }}">
-  <select name="category" aria-label="대상 구분" style="min-height:36px;width:auto;font-size:14px;padding:0 8px"><option value="">전 구분</option>{% for c in cats %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select>
+  <select name="category" aria-label="대상 구분" style="min-height:48px;width:auto;font-size:15px;padding:0 8px"><option value="">전 구분</option>{% for c in cats %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select>
   <button class="ghost" type="submit">승인하고 게시</button></form>
   {% else %}<a href="/promo/tiers?line={{ ln.line_id }}">구간과 조건 입력</a>{% endif %}</td></tr>{% endfor %}
 </table></div>{% endif %}

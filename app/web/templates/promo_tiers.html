@@ -26,7 +26,7 @@
     <label class="f">기준일<select name="date_basis">{% for k, v in pm.BASIS_KO.items() %}<option value="{{ k }}" {{ 'selected' if k == d.date_basis }}>{{ v }}</option>{% endfor %}</select></label>
     <label class="f">건당 인정 한도 (원)<input type="number" name="cap" min="0" step="1000" value="{{ d.cap }}" placeholder="없으면 비워 둠"></label>
   </div>
-  <div class="k" style="margin:16px 0 8px;font-size:13px">대상 구분. 고르지 않으면 전 구분</div>
+  <div class="k" style="margin:16px 0 8px">대상 구분. 고르지 않으면 전 구분</div>
   <div class="checks">{% for c in cats %}<label><input type="checkbox" name="categories" value="{{ c.code }}" {{ 'checked' if c.code in d.categories }}>{{ c.name }}</label>{% endfor %}</div>
   <label class="f" style="margin-top:16px">대상 상품의 원문<input class="sm" type="text" name="target_note" value="{{ d.target_note }}" placeholder="예: 인보험 (단체, 실손, 펫 제외)"></label></section>
 <section class="card"><div class="k" style="margin-bottom:4px">기간 창</div><div class="cap" style="margin:0 0 14px">주차 시상은 하나, 연계 시상은 둘이나 셋을 넣습니다</div>
@@ -67,13 +67,13 @@
     <label class="f">실적 세기<select name="r_count_basis">{% for k, v in COUNT_BASIS_KO.items() %}<option value="{{ k }}" {{ 'selected' if k == r.count_basis }}>{{ v }}</option>{% endfor %}</select></label>
     <label class="toggle-line" style="align-self:end"><input type="checkbox" name="r_exclude_self" value="1" {{ 'checked' if r.exclude_self }}>본인 계약 제외. 본인·가족계약 칸이 표시된 계약을 뺍니다</label>
   </div>
-  <div class="k" style="margin:16px 0 8px;font-size:13px">세지 않을 상태. 철회와 반송은 늘 빠집니다</div>
+  <div class="k" style="margin:16px 0 8px">세지 않을 상태. 철회와 반송은 늘 빠집니다</div>
   <div class="checks">{% for s in DROPPABLE %}<label><input type="checkbox" name="r_drop" value="{{ s }}" {{ 'checked' if s in r.drop }}>{{ STATUS_KO[s] }}</label>{% endfor %}</div>
   <div class="frow" style="margin-top:16px">
     <label class="f">대상 상품 이름에 드는 낱말. 줄마다 하나<textarea name="r_include" placeholder="예: 건강">{{ r.include }}</textarea></label>
     <label class="f">제외 상품 이름에 드는 낱말. 줄마다 하나<textarea name="r_exclude" placeholder="예: 실손">{{ r.exclude }}</textarea></label>
   </div>
-  <div class="k" style="margin:16px 0 8px;font-size:13px">가중 인정. 배수를 비우면 쓰지 않습니다</div>
+  <div class="k" style="margin:16px 0 8px">가중 인정. 배수를 비우면 쓰지 않습니다</div>
   <div class="frow">
     <label class="f">배수<input type="number" name="r_boost_factor" min="1" step="any" value="{{ r.boost_factor }}" placeholder="2"></label>
     <label class="f">매월 시작일<input type="number" name="r_boost_day_from" min="1" max="31" value="{{ r.boost_day_from }}" placeholder="1"></label>
@@ -85,17 +85,17 @@
     <label class="f">적용<select name="r_boost_applies"><option value="all" {{ 'selected' if r.boost_applies == 'all' }}>모든 조건</option><option value="each" {{ 'selected' if r.boost_applies == 'each' }}>조건 1(창마다 달성)에만</option></select></label>
     <label class="f">또는 날짜 목록. 줄마다 시작일~종료일<textarea name="r_boost_ranges" placeholder="2026-10-01~2026-10-14">{{ r.boost_ranges }}</textarea></label>
   </div>
-  <div class="k" style="margin:16px 0 8px;font-size:13px">딸린 시책. 다른 프로모션 달성자에게 붙는 시책일 때만</div>
+  <div class="k" style="margin:16px 0 8px">딸린 시책. 다른 프로모션 달성자에게 붙는 시책일 때만</div>
   <div class="frow">
     <label class="f">부모 프로모션<select name="r_parent"><option value="">없음</option>{% for x in parents %}<option value="{{ x.promo_id }}" {{ 'selected' if x.promo_id == r.parent }}>{{ x.name }} · {{ x.period_ym[:4] }}년 {{ x.period_ym[4:]|int }}월</option>{% endfor %}</select></label>
     <label class="f">대상 직급 코드. 쉼표로<input class="sm" type="text" name="r_levels" value="{{ r.levels }}" placeholder="비우면 전원"></label>
     <label class="f">문턱 인원<input type="number" name="r_gate_min" min="1" value="{{ r.gate_min }}" placeholder="15"></label>
     <label class="f">문턱을 셀 조직<select name="r_gate_org"><option value="">맨 위 조직</option>{% for o in gate_orgs %}<option value="{{ o.path_key }}" {{ 'selected' if o.path_key == r.gate_org }}>{{ o.label }}</option>{% endfor %}</select></label>
   </div>
-  {% if alt_supported %}<div class="k" style="margin:16px 0 8px;font-size:13px">추가안. 앞 창을 놓친 사람이 다른 기준으로 연속을 채우는 길입니다. 기준을 비우면 쓰지 않습니다</div>
+  {% if alt_supported %}<div class="k" style="margin:16px 0 8px">추가안. 앞 창을 놓친 사람이 다른 기준으로 연속을 채우는 길입니다. 기준을 비우면 쓰지 않습니다</div>
   <input type="hidden" name="r_alt_n" value="{{ r.alts|length }}">
   {% for a in r.alts %}{% set n = loop.index %}<div class="alt-chain" data-alt-form="1" data-alt-key="{{ a.key }}">
-  <div class="k" style="margin:12px 0 6px;font-size:13px">{{ '새 추가안' if a.new else '추가안 ' ~ n }}</div>
+  <div class="k" style="margin:12px 0 6px">{{ '새 추가안' if a.new else '추가안 ' ~ n }}</div>
   <input type="hidden" name="r_alt_key_{{ n }}" value="{{ a.key }}">
   <div class="frow">
     <label class="f">추가안 이름<input class="sm" type="text" name="r_alt_label_{{ n }}" value="{{ a.label }}" placeholder="예: 10월 미달성자 추가안"></label>
@@ -108,7 +108,7 @@
   <div class="checks" style="margin-top:8px"><span class="cap" style="margin:0 8px 0 0">대상: 이 창을 놓친 사람</span>{% for seq in window_seqs %}<label><input type="checkbox" name="r_alt_missed_{{ n }}" value="{{ seq }}" {{ 'checked' if seq in a.missed }}>{{ seq }}번 창</label>{% endfor %}</div>
   </div>{% endfor %}
   {% else %}<div class="cap" style="margin:16px 0 0" data-alt-form="0">추가안(앞 창 미달성자의 다른 기준)은 계산 엔진이 받을 수 있게 되면 여기서 넣습니다.</div>{% endif %}
-  <div class="k" style="margin:16px 0 8px;font-size:13px">13회차 유지율 문턱. 표시만 합니다</div>
+  <div class="k" style="margin:16px 0 8px">13회차 유지율 문턱. 표시만 합니다</div>
   <div class="frow">
     <label class="f">문턱 (%)<input type="number" name="r_ret_min" min="0" max="100" step="any" value="{{ r.ret_min }}" placeholder="95"></label>
     <label class="f">판정 기준일<input type="date" name="r_ret_ref" value="{{ r.ret_ref }}"></label>
@@ -117,7 +117,7 @@
 <section class="card" id="screen-fields"><div class="k" style="margin-bottom:4px">화면 표시</div>
   <div class="cap" style="margin:0 0 14px">계산에는 쓰지 않습니다. 최다 달성 조직 보상 글은 조직별 진척에서 메인 관리자에게만 보입니다. 고르는 보상은 지난 프로모션에서 달성자마다 기록합니다.</div>
   <label class="f">최다 달성 조직 보상<input class="sm" type="text" name="top_org_reward" maxlength="100" value="{{ d.screen.top_org_reward or '' }}" placeholder="예: 최다 달성 본부장 행사 동참"></label>
-  <div class="k" style="margin:16px 0 8px;font-size:13px">달성자가 고르는 보상</div>
+  <div class="k" style="margin:16px 0 8px">달성자가 고르는 보상</div>
   <div class="checks">{% for k, v in CHOICE_KO.items() %}<label><input type="checkbox" name="reward_choices" value="{{ k }}" {{ 'checked' if k in d.screen.reward_choices }}>{{ v }}</label>{% endfor %}</div></section>
 <section class="card"><div class="k" style="margin-bottom:14px">지급과 유의사항</div>
   <div class="frow"><label class="f">지급 시점<select name="pay_timing"><option value="{{ 'unspecified' if d.pay_timing == 'unspecified' }}">표기 없음</option>{% for k in pm.TIMING_KO if pm.timing_ko(k) %}<option value="{{ k }}" {{ 'selected' if k == d.pay_timing }}>{{ pm.timing_ko(k) }}</option>{% endfor %}</select></label></div>
@@ -126,7 +126,7 @@
   <label class="f" style="margin-top:12px">유의사항<textarea name="caution" placeholder="예: 13회차 유지 시 지급. 현금 대체 불가">{{ d.caution }}</textarea></label></section>
 {% if editing %}<section class="card"><div class="k" style="margin-bottom:4px">바뀐 점</div><div class="cap" style="margin:0 0 10px">고친 내용이 있으면 판 이력에 새 판으로 남고, 여기 적은 말이 바뀐 점으로 보입니다. 금액은 적지 않습니다.</div>
   <label class="f">바뀐 점 메모<input class="sm" type="text" name="version_note" maxlength="300" placeholder="예: 10월 미달성자 추가안 신설, 여행지 확정"></label></section>{% endif %}
-<div class="actions">{% if editing %}<button class="primary" name="action" value="update">고친 내용 저장</button><a class="second" href="/promo/publish" style="display:inline-grid;place-items:center;height:52px;border-radius:999px;background:var(--card);color:var(--ink);font-weight:600;padding:0 28px">그만두기</a>
+<div class="actions">{% if editing %}<button class="primary" name="action" value="update">고친 내용 저장</button><a class="second" href="/promo/publish" style="display:inline-grid;place-items:center;height:52px;border-radius:999px;background:var(--surface);color:var(--ink);font-weight:600;padding:0 28px">그만두기</a>
 {% else %}<button class="primary" name="action" value="publish">게시하기</button><button class="second" name="action" value="draft">초안으로 저장</button>{% endif %}</div>
 </form>
 <script>

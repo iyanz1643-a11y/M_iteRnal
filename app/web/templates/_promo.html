@@ -28,25 +28,39 @@
 </div>{% endif %}
 {% endmacro %}
 
-{% macro team_table(sel, rows, summary, show_amount) %}{# 팀원 달성 현황의 사람 표. 퇴사자는 달성 대상이 아니라 줄이 없다 (D-42). 확정한 프로모션은 확정 값이라 달 칸이 없다 #}
+{% macro team_table(sel, rows, summary, show_amount) %}{# 팀원 달성 현황의 사람 줄. 퇴사자는 달성 대상이 아니라 줄이 없다 (D-42). 확정한 프로모션은 확정 값이라 달 값이 없다.
+   줄 카드로 보이는 표다(table.cards). 줄 하나에 이름과 소속, 구간 알약, 달별 값, 실적, 다음 구간까지 남은 값, 막대를 둔다. 시상 금액은 메인 관리자에게만 그린다 (D-17) #}
 {% set months = sel.windows|length > 1 and not summary.confirmed %}
-<div class="card tablecard people-table" style="margin-top:16px" data-people="1"{% if summary.confirmed %} data-confirmed="1"{% endif %}><table>
-<tr><th>성명</th><th class="hide-sm">소속</th>{% if months %}{% for w in sel.windows %}<th class="num hide-sm hide-md">{{ w.label }}</th>{% endfor %}{% endif %}
-<th class="num">{{ sel.metric_ko }}</th><th class="hide-sm">구간</th><th class="hide-sm">다음 구간까지</th>{% if show_amount %}<th class="num">{{ '확정 시상' if summary.confirmed else '예상 시상' }}</th>{% endif %}</tr>
+<table class="cards" style="margin-top:16px" data-people="1"{% if summary.confirmed %} data-confirmed="1"{% endif %}>
+<tr class="hd"><th>성명</th><th>소속</th>{% if months %}{% for w in sel.windows %}<th class="num">{{ w.label }}</th>{% endfor %}{% endif %}
+<th class="num">{{ sel.metric_ko }}</th><th>구간</th><th>다음 구간까지</th>{% if show_amount %}<th class="num">{{ '확정 시상' if summary.confirmed else '예상 시상' }}</th>{% endif %}</tr>
 {% for x in rows %}{% set r = x.r %}
-{% set tier %}{% if r.status == 'not_target' %}<span class="chip">대상 아님</span>{% elif r.broken %}<span class="chip bad">무효</span>{% elif r.tier %}<span class="chip good">{{ r.tier.tier_no }}구간</span>{% elif sel.kind == 'rate' and r.value %}<span class="chip good">대상</span>{% else %}<span class="chip">없음</span>{% endif %}{% endset %}
+{% set tier %}{% if r.status == 'not_target' %}<span class="chip">대상 아님</span>{% elif r.broken %}<span class="chip bad">무효</span>{% elif r.tier %}<span class="chip good">{{ r.tier.tier_no }}구간</span>{% elif sel.kind == 'rate' and r.value %}<span class="chip good">대상</span>{% elif r.value %}<span class="chip blue">진행 중</span>{% else %}<span class="chip">실적 없음</span>{% endif %}{% endset %}
 {% set gap %}{% if r.confirmed %}-{% elif r.next %}{{ val(r.next.gap, sel) }}{% elif r.capped %}<span class="chip">앞 구간에서 확정</span>{% elif r.tier and sel.tiers and r.tier.tier_no == sel.tiers[-1].tier_no %}<span class="chip blue">최고 구간</span>{% else %}-{% endif %}{% endset %}
-<tr data-agent="{{ x.code }}"><td class="strong">{{ x.name }}<div class="sm-sub"><span>{{ tier }}{% if r.next %} 다음 구간까지 {{ gap }}{% elif gap|trim != '-' %} {{ gap }}{% endif %}</span></div></td><td class="hide-sm">{{ x.org or '-' }}</td>
-{% if months %}{% for w in r.windows %}<td class="num hide-sm hide-md">{{ val(w.value, sel) }}</td>{% endfor %}{% endif %}
-<td class="num"><span class="minibar hide-sm"><i style="width:{{ (r.value / summary.top * 100)|round(1) if summary.top else 0 }}%"></i></span>{{ val(r.value, sel) }}</td>
-<td class="hide-sm">{{ tier }}</td>
-<td class="hide-sm">{{ gap }}</td>
-{% if show_amount %}<td class="num">{% if r.amount is not none %}{{ r.amount|won }}원{% elif r.reward %}{{ r.reward }}{% else %}-{% endif %}</td>{% endif %}</tr>{% else %}
-<tr><td colspan="8" class="cap">대상이 없습니다.</td></tr>{% endfor %}
-</table></div>
+<tr data-agent="{{ x.code }}" class="{{ 'ok' if r.tier else ('off' if r.broken else '') }}" style="--p:{{ ([r.value / summary.top * 100, 100]|min)|round(1) if summary.top and r.value > 0 else 0 }}%"><td class="strong">{{ x.name }}</td><td class="org">{{ x.org or '-' }}</td>
+{% if months %}{% for w in r.windows %}<td class="num v" data-l="{{ w.label }}">{{ val(w.value, sel) }}</td>{% endfor %}{% endif %}
+<td class="num v" data-l="{{ '합산 ' if months }}{{ sel.metric_ko }}">{{ val(r.value, sel) }}</td>
+<td class="rt">{{ tier }}</td>
+<td class="v" data-l="다음 구간까지">{{ gap }}</td>
+{% if show_amount %}<td class="num v" data-l="{{ '확정 시상' if summary.confirmed else '예상 시상' }}">{% if r.amount is not none %}{{ r.amount|won }}원{% elif r.reward %}{{ r.reward }}{% else %}-{% endif %}</td>{% endif %}</tr>{% else %}
+<tr><td colspan="8" class="none">대상이 없습니다.</td></tr>{% endfor %}
+</table>
 {% if summary.confirmed %}<p class="cap" data-note="confirmed"><span class="chip good">확정</span> {{ summary.confirmed.note }}{% if summary.confirmed.at %} 확정 {{ summary.confirmed.at|when }}.{% endif %}</p>{% endif %}
-{% if summary.n_left %}<p class="cap" data-note="left" data-left="{{ summary.n_left }}">퇴사 {{ summary.n_left }}명은 달성 대상이 아니라 이 표에 없습니다. 퇴사 전 실적 {{ val(summary.value_left, sel) }}은 조직별 진척의 실적 합계에 들어 있습니다.</p>{% endif %}
+{% if summary.n_left %}<p class="cap" data-note="left" data-left="{{ summary.n_left }}">퇴사 {{ summary.n_left }}명은 달성 대상이 아니라 이 목록에 없습니다. 퇴사 전 실적 {{ val(summary.value_left, sel) }}은 조직별 진척의 실적 합계에 들어 있습니다.</p>{% endif %}
 {% endmacro %}
+
+{% macro person_rows(rows, v, shape, man, on_seq=none, show_amt=false, attr='data-agent', word='예상') %}{# 사람 줄 카드. 명단과 본부 화면의 사람 전원이 함께 쓴다. 이름과 소속, 상태 알약, 달별 값, 합산 실적, 합산 막대.
+   줄을 누르면 개인 화면으로 간다. 값은 엔진의 사람별 결과를 옮긴 것이고 막대는 합산 기준에 대한 비율이다. 시상 금액은 show_amt 일 때만 그린다 (D-17) #}
+{% for x in rows %}{% set org_name = x.org or x.branch or '-' %}{% set cls = x.kind_class if x.kind_class is defined else {'met': 'good', 'open': 'blue', 'miss': 'bad'}.get(x.status, '') %}
+<{{ 'a' if x.href else 'div' }} class="row" {{ attr }}="{{ x.code }}" data-total="{{ x.total|int }}"{% if x.href %} href="{{ x.href }}" data-person="{{ x.agent_id }}"{% else %} data-person-left="{{ x.agent_id }}"{% endif %}>
+<span class="nm">{{ x.name }}<small>{{ org_name }}</small>{% if not x.href %} <span class="chip tiny">퇴사</span>{% endif %}</span>
+<span class="rt"><span class="chip {{ cls }}" data-status="{{ x.status }}">{{ x.kind_ko if x.kind_ko is defined else x.status_ko }}</span></span>
+<span class="meta">{% for m in x.months %}<span data-month="{{ m.seq }}"{% if m.value is not none %} data-value="{{ m.value|int }}"{% endif %}>{{ m.label }} {% if m.state == 'future' %}시작 전{% else %}<b>{{ man(m.value) }}</b>{% if m.plain is not none %} (원래 {{ man(m.plain) }}){% endif %}{% if v.marks %}{% if m.met %} <span class="ok" data-mark="met">달성</span>{% elif m.state == 'open' %} 진행 중{% elif m.met is not none %} 미달{% endif %}{% endif %}{% endif %}</span>{% endfor %}
+<span>{{ '합산 ' if v.windows }}{{ shape.metric_ko }} <b>{{ val(x.total, shape) }}</b></span>
+{%- if v.sum_target and x.sum_left is not none %}<span data-sum-left="{{ x.sum_left|int }}">{% if x.sum_left %}합산 {{ v.sum_target_text }}까지 <b>{{ val(x.sum_left, shape)|trim }}</b>{% else %}합산 {{ v.sum_target_text }} <span class="ok">채움</span>{% endif %}</span>{% endif %}
+{%- if show_amt %}<span>{{ word }} 시상 <b>{% if x.r.amount is not none %}{{ x.r.amount|won }}원{% elif x.r.reward %}{{ x.r.reward }}{% else %}-{% endif %}</b></span>{% endif %}</span>
+{% if v.sum_target %}<span class="bar"><i class="{{ 'ok' if x.total >= v.sum_target else ('warn' if x.kind is defined and x.kind == 'sum' else ('off' if x.status == 'miss' else '')) }}" style="width:{{ ([x.total / v.sum_target * 100, 100]|min)|round(1) if x.total > 0 else 0 }}%"></i></span>{% endif %}
+</{{ 'a' if x.href else 'div' }}>{% endfor %}{% endmacro %}
 
 {% macro month_head(head, ref, ctx, scope=None) %}{# 달성 현황 머리. 지금 보기는 오늘 기준, 지난 달은 그 달 기준일 #}
 {% if head.now %}<p class="eyebrow" data-head="now">{{ head.ym[:4] }}년 {{ head.ym[4:]|int }}월 현재{% if scope %} · {{ scope }}{% endif %} · 기준일 {{ ref|md }}</p>
@@ -67,16 +81,22 @@
 </div>{% endif %}
 {% endmacro %}
 
-{% macro phase_table(p, rows, sum_row) %}{# 내 달성 현황의 달(창)별 줄. 끝난 달은 달성 여부, 진행 중인 달은 남은 금액, 시작 전인 달은 기준만 #}
-{% if rows %}<div class="phase-list" data-phases="{{ rows|length }}">
-{% for w in rows %}<div class="phase {{ w.state }} {{ 'ok' if w.met }}" data-phase="{{ w.state }}">
-  <div class="ph-head"><b>{{ w.label }}</b><span class="chip {{ 'good' if w.met else ('bad' if w.state == 'done' else ('blue' if w.state == 'open' else '')) }}">{% if w.state == 'done' %}{{ '달성' if w.met else '미달' }}{% elif w.state == 'open' %}{{ '달성' if w.met else '진행 중' }}{% else %}시작 전{% endif %}</span></div>
-  <div class="cap" style="margin:2px 0 0">{{ w.date_from|md }}~{{ w.date_to|md }}{% if w.floor is not none %} · 기준 {{ val(w.floor, p) }}{% endif %}</div>
-  {% if w.state != 'future' %}<div class="ph-vals">{% if w.plain != w.value %}<span data-boost="1">원래 {{ val(w.plain, p) }}</span><span>인정 <b>{{ val(w.value, p) }}</b></span>{% else %}<span>실적 <b>{{ val(w.value, p) }}</b></span>{% endif %}</div>{% endif %}
-  {% if w.left %}<div class="cap" style="color:var(--blue);font-weight:600;margin:2px 0 0" data-left="{{ w.left|int }}">기준까지 {{ val(w.left, p) }} 남았습니다</div>{% endif %}
+{% macro pct(v, top) %}{{ ([[(v or 0) / top * 100, 100]|min, 0]|max)|round(1) if top else 0 }}{% endmacro %}
+
+{% macro phase_table(p, rows, sum_row) %}{# 내 달성 현황의 달(창)별 막대. 끝난 달은 달성 여부, 진행 중인 달은 남은 금액, 시작 전인 달은 기준만. 막대는 그 달 기준에 대한 비율이다 #}
+{% if rows %}<div class="months" data-phases="{{ rows|length }}">
+{% for w in rows %}<div class="month" data-phase="{{ w.state }}">
+  <span class="ml">{{ w.label }}</span>
+  {% if w.state == 'future' %}<span class="sub">시작 전</span><span class="mv soft">-</span>
+  {% else %}<span class="bar">{% if w.floor %}<i class="{{ 'ok' if w.met else ('off' if w.state == 'done' else '') }}" style="width:{{ pct(w.value, w.floor) }}%"></i>{% endif %}</span><span class="mv">{{ val(w.value, p) }}</span>{% endif %}
+  <span class="mn"><span>{{ w.date_from|md }}~{{ w.date_to|md }}</span>{% if w.floor is not none %}<span>기준 {{ val(w.floor, p) }}</span>{% endif %}
+    {%- if w.state != 'future' %}<span class="chip {{ 'good' if w.met else ('bad' if w.state == 'done' else 'blue') }}">{% if w.met %}달성{% elif w.state == 'done' %}미달{% else %}진행 중{% endif %}</span>{% endif %}
+    {%- if w.state != 'future' and w.plain != w.value %}<span data-boost="1">원래 {{ val(w.plain, p) }}</span>{% endif %}
+    {%- if w.left %}<span class="left" data-left="{{ w.left|int }}">기준까지 {{ val(w.left, p) }} 남았습니다</span>{% endif %}</span>
 </div>{% endfor %}
-{% if sum_row %}<div class="phase sum {{ 'ok' if sum_row.met }}" data-phase="sum"><div class="ph-head"><b>합산 {{ val(sum_row.target, p) }}</b><span class="chip {{ 'good' if sum_row.met else 'blue' }}">{{ '달성' if sum_row.met else '진행 중' }}</span></div>
-  <div class="ph-vals"><span>합계 <b>{{ val(sum_row.value, p) }}</b></span></div>
-  {% if sum_row.left %}<div class="cap" style="color:var(--blue);font-weight:600;margin:2px 0 0" data-sum-left="{{ sum_row.left|int }}">합산 {{ val(sum_row.target, p) }}까지 {{ val(sum_row.left, p) }} 남았습니다</div>{% endif %}</div>{% endif %}
+{% if sum_row %}<div class="month sum" data-phase="sum">
+  <span class="ml">합산</span><span class="bar"><i class="{{ 'ok' if sum_row.met }}" style="width:{{ pct(sum_row.value, sum_row.target) }}%"></i></span><span class="mv">{{ val(sum_row.value, p) }}</span>
+  <span class="mn"><span>기준 {{ val(sum_row.target, p) }}</span><span class="chip {{ 'good' if sum_row.met else 'blue' }}">{{ '달성' if sum_row.met else '진행 중' }}</span>
+    {%- if sum_row.left %}<span class="left" data-sum-left="{{ sum_row.left|int }}">합산 {{ val(sum_row.target, p) }}까지 {{ val(sum_row.left, p) }} 남았습니다</span>{% endif %}</span></div>{% endif %}
 </div>{% endif %}
 {% endmacro %}

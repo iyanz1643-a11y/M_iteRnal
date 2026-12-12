@@ -36,10 +36,10 @@
     <div><div class="k">{{ r.per_unit_basis }}{% if show_original %} · 배포안{% endif %}</div>
       {% if r.comparable %}<div class="mid"><span class="pre">예상</span> {{ d.per_unit|won }}<span class="unit">원</span></div>
         {% if d.per_unit_entry is not none and d.per_unit_entry != d.per_unit %}<div class="cap">첫 구간 기준 예상 {{ d.per_unit_entry|won }}원</div>{% endif %}
-      {% else %}<div class="mid word soft" style="color:var(--faint)">견주지 않음</div>{% endif %}</div>
+      {% else %}<div class="mid word soft" style="color:var(--mute)">견주지 않음</div>{% endif %}</div>
     {% if show_original %}<div data-plan="original"><div class="k">원안</div>
       {% if r.plan.original %}<div class="mid"><span class="pre">예상</span> {{ r.plan.original.per_unit|won }}<span class="unit">원</span></div>
-      {% else %}<div class="mid word soft" style="color:var(--faint)">원문 확인</div>{% endif %}</div>{% endif %}
+      {% else %}<div class="mid word soft" style="color:var(--mute)">원문 확인</div>{% endif %}</div>{% endif %}
   </div>
   {% if r.note %}<p class="cmp-why"><span class="chip warn">견줄 수 없음</span> {{ r.note }}</p>{% endif %}
   {% if d.parts %}<div class="ladder" style="margin-top:14px">{% for x in d.parts %}

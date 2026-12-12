@@ -198,7 +198,7 @@ def test_main_creates_closes_course_and_adds_session(env):
     assert "상품 시험 과정" in c.get("/edu/courses").text
     bad = c.post("/edu/courses", data={"action": "save", "code": "PR-9", "name": "겹침", "kind": "product"})
     assert bad.status_code == 400 and "같은 과정 코드가 이미 있습니다" in bad.text
-    assert c.post("/edu/sessions", data={"action": "save", "course_id": str(cid), "date_from": "2026-12-05", "online": "1",
+    assert c.post("/edu/sessions", data={"action": "save", "course_id": str(cid), "date_from": (date.today() + timedelta(days=30)).isoformat(), "online": "1",
                                          "status": "planned"}).status_code == 303
     assert "상품 시험 과정" in _section(c.get("/edu/sessions").text, "다가오는 차수", "지난 차수")
     assert c.post("/edu/courses", data={"action": "close", "course_id": str(cid)}).status_code == 303

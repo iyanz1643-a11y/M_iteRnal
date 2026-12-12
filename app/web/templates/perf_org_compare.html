@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% import "_perf.html" as pf %}
-{% block body %}
+{% block body %}{# 조직 비교. 진척판 모양이다(D-117). 큰 숫자 셋과 조직마다 막대 달린 줄 카드. 줄을 누르면 그 조직 아래끼리의 비교로 내려가고 맨 아래 조직이면 기간별 업적으로 간다 #}
 <p class="eyebrow">{% if c %}{{ c.period.label }} · {{ level_ko }}{% if sector %} · {{ SECTORS[sector] }}{% endif %}{% else %}{{ ym|ymko }}{% endif %} · {{ SCOPES[ctx.scope] }}</p>
 <h1 class="display">조직 비교</h1>
 <p class="lede">같은 단계 조직끼리 실적과 가동률을 견줍니다. 조직의 값은 그 아래 조직까지 모두 더한 것입니다.</p>
@@ -16,23 +16,24 @@
 
 {% if c and c.rows %}
 {% set t = c.total %}{% set heads = c.rows|sum(attribute='headcount') %}{% set act = c.rows|sum(attribute='active') %}
-<div class="grid g2" style="margin-top:24px">
-  <div class="card"><div class="k">인정보험료 합계 <span class="chip good">확정</span></div><div class="big">{{ t.converted_premium|won }}<span class="unit">원</span></div>
-    <div class="cap">{{ level_ko }} {{ c.rows|length }}곳 · 순건수 {{ t.net_count|n }}건 · 청약 {{ t.applied_count|n }}건 예정</div></div>
-  <div class="card"><div class="ringbox">{{ ui.ring(act / heads * 100 if heads else 0, '가동률', color='var(--fill-green)') }}
-    <div><div class="k">가동률</div><div class="mid">{{ act }}<span class="unit">/ {{ heads }}명</span></div><div class="cap">이 기간 순건수 1건 이상</div></div></div></div>
+{% set top = (c.rows|map(attribute='converted_premium')|map('default', 0, true)|max) or 0 %}
+<div class="kpis" data-kpis="perf">
+  <div class="kpi"><div class="k">인정보험료 합계 <span class="chip good">확정</span></div><div class="v">{{ ui.short(t.converted_premium) }}</div>
+    <div class="d" data-col="premium">{{ t.converted_premium|won }}원</div><div class="d">{{ level_ko }} {{ c.rows|length }}곳</div></div>
+  <div class="kpi"><div class="k">순건수</div><div class="v" data-col="net">{{ t.net_count|n }}<small>건</small></div><div class="d">청약 {{ t.applied_count|n }}건 예정</div></div>
+  <div class="kpi"><div class="k"><span class="dot"></span>가동</div><div class="v">{{ act }}<small>명 / {{ heads }}명</small></div>
+    <div class="d">가동률 {{ (act / heads * 100)|round(1) if heads else 0 }}% · 이 기간 순건수 1건 이상</div></div>
 </div>
-<div class="card" style="margin-top:16px"><div class="k" style="margin-bottom:18px">확정 인정보험료</div>{{ pf.bars(c.rows, 'name', 'rate_label', 'converted_premium') }}</div>
-<div class="card tablecard" style="margin-top:16px"><table>
-<tr><th>순위</th><th>{{ level_ko }}</th><th class="num hide-sm">인원</th><th class="num">가동률</th><th class="num hide-sm">순건수</th><th class="num hide-sm">청약</th><th class="num hide-sm">인정보험료</th></tr>
-{% for r in c.rows %}
-<tr><td class="strong">{{ r.rank }}</td><td class="strong">{{ r.name }}{% if r.left %} <span class="chip bad hide-sm">퇴사 {{ r.left }}명</span>{% endif %}
-  <div class="sm-sub"><span>{{ r.converted_premium|won }}원 · 순건수 {{ r.net_count|n }}건</span><span>{{ r.active }} / {{ r.headcount }}명 가동{% if r.left %} · 퇴사 {{ r.left }}명 포함{% endif %}</span></div></td>
-  <td class="num hide-sm">{{ r.headcount }}</td>
-  <td class="num">{% if r.active_rate is not none %}{{ (r.active_rate * 100)|round|int }}%{% else %}-{% endif %}</td>
-  <td class="num hide-sm">{{ r.net_count|n }}</td><td class="num hide-sm">{{ r.applied_count|n }}</td><td class="num hide-sm">{{ r.converted_premium|won }}</td></tr>
+<h2 class="sec">{{ level_ko }}별 업적</h2>
+<table class="cards" data-org-rows="perf">
+<tr class="hd"><th>순위</th><th>{{ level_ko }}</th><th class="num">인원</th><th class="num">가동률</th><th class="num">순건수</th><th class="num">청약</th><th class="num">인정보험료</th></tr>
+{% for r in c.rows %}{% set v = r.converted_premium or 0 %}
+<tr data-org="{{ r.org_id }}" style="--p:{{ (v / top * 100)|round(1) if v > 0 and top > 0 else 0 }}%"><td class="v rank" data-l="순위">{{ r.rank }}</td><td class="strong">{{ r.name }}{% if r.left %} <span class="chip bad">퇴사 {{ r.left }}명</span>{% endif %}<a class="go" href="{% if r.has_kids %}{{ path }}{{ qs(f, parent=r.org_id, level='') }}{% else %}/perf/period{{ qs({'pt': f.pt, 'sector': f.sector, 'ym': f.ym}, org=r.org_id) }}{% endif %}" aria-label="{{ r.name }} {{ '아래 조직 비교' if r.has_kids else '기간별 업적' }} 보기"></a></td>
+  <td class="num v" data-l="인원">{{ r.headcount }}</td>
+  <td class="num v" data-l="가동률">{% if r.active_rate is not none %}{{ (r.active_rate * 100)|round|int }}%{% else %}-{% endif %}</td>
+  <td class="num v" data-l="순건수">{{ r.net_count|n }}</td><td class="num v" data-l="청약">{{ r.applied_count|n }}</td><td class="num rt" title="{{ v|manwon }}">{{ r.converted_premium|won }}원</td></tr>
 {% endfor %}
-</table></div>
-<p class="cap">인원은 그 달에 소속 이력이 있는 사람이고, 그 달 중간에 퇴사한 사람의 퇴사 전 실적도 넣습니다. 청약은 예정 업적입니다. 수수료와 시상 금액은 이 화면에 없습니다.</p>
+</table>
+<p class="cap">줄을 누르면 그 조직의 아래 조직끼리 견주는 화면으로, 맨 아래 조직이면 그 조직의 기간별 업적으로 갑니다. 오른쪽 값은 확정 인정보험료(원)입니다. 인원은 그 달에 소속 이력이 있는 사람이고, 그 달 중간에 퇴사한 사람의 퇴사 전 실적도 넣습니다. 청약은 예정 업적입니다. 수수료와 시상 금액은 이 화면에 없습니다.</p>
 {% else %}<div class="card" style="margin-top:24px"><div class="k">견줄 조직이 없습니다</div><div class="cap">범위 안에 같은 단계 조직이 있어야 합니다.</div></div>{% endif %}
 {% endblock %}

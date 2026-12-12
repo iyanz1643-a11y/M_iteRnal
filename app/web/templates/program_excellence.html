@@ -17,7 +17,7 @@
 
 {% macro hidden_fields(action) %}<input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}"><input type="hidden" name="action" value="{{ action }}">{% endmacro %}
 {% if ask == 'select' and target %}
-<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--red)">영업우수 선발 · 메인 관리자</div>
+<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--bad)">영업우수 선발 · 메인 관리자</div>
   <div class="confirm-title">{{ target.name }}님을 {{ x.year }}년 {{ target.program_name }}로 선발할까요</div>
   <p class="cap" style="margin:0">{{ target.code }} · 이 판정에 쓴 기준: {{ pg.version_short(target.issuer, target.version) }}</p>
   <ul class="notes"><li>선발은 수상 이력과 명예의전당 누적 횟수에 듭니다.</li><li>무를 수 있지만 그사이 화면과 명함에 나간 표시는 되돌리지 못합니다.</li></ul>
@@ -28,7 +28,7 @@
     <div class="confirm-acts"><button class="danger" type="submit">확인하고 선발합니다</button><a class="pill quiet" href="{{ path }}">그만두기</a></div>
   </form></div>
 {% elif ask == 'revoke' and target %}
-<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--red)">선발 무르기 · 메인 관리자</div>
+<div class="card confirm-box" id="confirm" style="margin-top:20px"><div class="k" style="color:var(--bad)">선발 무르기 · 메인 관리자</div>
   <div class="confirm-title">{{ target.name }}님의 {{ target.year }}년 {{ target.program_name }} 선발을 무를까요</div>
   <ul class="notes"><li>무르면 수상 이력과 명예의전당 누적 횟수에서 빠집니다. 줄은 지우지 않습니다.</li><li>무르기는 열린 결정이라 사유를 적고 무르게 둔 가정입니다.</li></ul>
   <form class="wide" method="post" action="{{ path }}">{{ hidden_fields('revoke') }}

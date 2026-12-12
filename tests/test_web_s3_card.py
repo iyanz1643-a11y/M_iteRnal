@@ -482,7 +482,7 @@ def test_due_days_and_near_ratio_follow_each_persons_org(env):
     # 달성 현황: 사람마다 소속 조직의 비율로 센다
     html = login(env, "admin").get(f"/promo/progress?p={pid}").text
     card = html[html.index("구간 근접"):][:400]
-    assert re.search(r'<div class="mid">1<span class="unit">명', card) and "소속 조직마다 30~50%" in card
+    assert re.search(r'<div class="v" data-kpi="near">1<small>명', card) and "소속 조직마다 30~50%" in card      # 큰 숫자 칸(D-117)
 
 
 def test_award_top_n_default_follows_org(env):

@@ -18,7 +18,7 @@
       <div class="cap">{{ d.metric_ko }} {% if d.metric == 'policy_count' %}{{ d.me.value|n }}건{% else %}{{ d.me.value|won }}원{% endif %}</div>
       {% if d.me.winner %}<div class="cap my-good">수상권 안입니다{% if d.me.reward %} · 예상 시상 {{ d.me.reward }}{% endif %}</div>
       {% elif d.gap is not none %}<div class="cap my-next">수상권까지 {% if d.metric == 'policy_count' %}{{ d.gap|n }}건{% else %}{{ d.gap|won }}원{% endif %} 남았습니다</div>{% endif %}
-    {% else %}<div class="mid word" style="color:var(--faint)">순위 밖</div>
+    {% else %}<div class="mid word" style="color:var(--mute)">순위 밖</div>
       <div class="cap">이번 달 이 부문에 잡힌 실적이 없습니다{% if d.gap is not none %} · 수상권 끝 값은 {% if d.metric == 'policy_count' %}{{ d.gap|n }}건{% else %}{{ d.gap|won }}원{% endif %}입니다{% endif %}</div>{% endif %}
   </div>{% endfor %}</div>
 <p class="cap">집계 중인 순위입니다. 메인 관리자가 마감 뒤에 확정합니다. 같은 값이면 같은 순위입니다. <a href="/promo/org-awards">부문 전체 순위</a></p>
