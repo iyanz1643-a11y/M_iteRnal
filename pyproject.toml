@@ -4,7 +4,7 @@
 [tool.ruff]
 target-version = "py311"
 line-length = 200
-extend-exclude = ["data"]
+extend-exclude = ["data", ".claude/skills"]   # 바깥에서 가져온 스킬의 스크립트는 고치지 않으므로 점검에서 뺀다
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B"]

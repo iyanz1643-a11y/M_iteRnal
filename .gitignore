@@ -10,3 +10,6 @@ data/backup/
 
 # 실제 자료와 앱이 만드는 파일. data 폴더 전체를 저장소에서 뺀다(CLAUDE.md 2번)
 data/
+
+# 가져온 스킬의 참고 자료 폴더는 이름이 data 여도 올린다. 실제 자료가 아니다
+!.claude/skills/*/data/
